@@ -195,20 +195,25 @@ async function loadTokens(){
     const addr = (t.contract || "").toLowerCase();
     if (!addr || seen.has(addr)) continue;
     seen.add(addr);
-    out.push({address: t.contract, symbol: (t.symbol || "?").replace(/\s+/g,""), vol24h: t.volume24h || 0});
+    out.push({address: t.contract, symbol: (t.symbol || "?").replace(/\s+/g,""), vol24h: t.volume24h || 0, pool: t.pool || null});
   }
   return out.slice(0, 10);
 }
 
 async function loadTrades(tok){
-  const pools = await getJSON(GT + "/networks/base/tokens/" + tok.address + "/pools?page=1");
-  const list = pools.data || [];
-  if (!list.length) return [];
-  list.sort((a,b) => parseFloat(b.attributes.reserve_in_usd || 0) - parseFloat(a.attributes.reserve_in_usd || 0));
-  const pool = list[0].attributes.address;
-  const res = await getJSON(GT + "/networks/base/pools/" + pool + "/trades?page=1");
   const mine = tok.address.toLowerCase();
-  return (res.data || []).map(r => {
+  const candidates = [];
+  if (tok.pool && tok.pool.length === 42) candidates.push(tok.pool.toLowerCase());
+  try {
+    const pools = await getJSON(GT + "/networks/base/tokens/" + tok.address + "/pools?page=1");
+    const list = pools.data || [];
+    list.sort((a,b) => parseFloat(b.attributes.reserve_in_usd || 0) - parseFloat(a.attributes.reserve_in_usd || 0));
+    for (const p of list.slice(0, 2)){
+      const a = (p.attributes.address || "").toLowerCase();
+      if (a && !candidates.includes(a)) candidates.push(a);
+    }
+  } catch(e){ /* lanjut dengan pool dari Clanker saja */ }
+  const mapRows = rows => rows.map(r => {
     const a = r.attributes;
     const fromIsToken = (a.from_token_address || "").toLowerCase() === mine;
     const tokenAmt = fromIsToken ? parseFloat(a.from_token_amount) : parseFloat(a.to_token_amount);
@@ -221,6 +226,14 @@ async function loadTrades(tok){
       symbol: tok.symbol, token: tok.address, tokenAmt, quoteAmt, quoteSym: q.s, quoteDec: q.dec
     };
   }).filter(c => c.usd >= 100 && c.hash);
+  for (const pool of candidates){
+    try {
+      const res = await getJSON(GT + "/networks/base/pools/" + pool + "/trades?page=1");
+      const mapped = mapRows(res.data || []);
+      if (mapped.length) return mapped;
+    } catch(e){ await sleep(700); }
+  }
+  return [];
 }
 
 async function refresh(){
@@ -230,7 +243,7 @@ async function refresh(){
     const all = [];
     for (const t of tokens){
       try { all.push(...await loadTrades(t)); } catch(e){ /* skip token */ }
-      await sleep(200);
+      await sleep(400);
     }
     const seenTx = new Set();
     COMMITS = all.filter(c => { const k = c.hash + c.token; if (seenTx.has(k)) return false; seenTx.add(k); return true; })
