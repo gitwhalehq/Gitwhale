@@ -150,20 +150,13 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
   <footer>
     <div class="cols">
       <div>🐋 <b style="color:#cbd5e1">gitwhale</b> — the whale side of the Clanker ocean. Every big move, committed to history.</div>
-      <div>Data: Clanker (clanker.world) · trades by GeckoTerminal · chain: Base. History is written by whales; this page just reads it. Not financial advice.</div>
+      <div>Data: Clanker (clanker.world) · chain: Base. History is written by whales; this page just reads it. Not financial advice.</div>
     </div>
   </footer>
 </main>
 
 <script>
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
-const GT = "https://api.geckoterminal.com/api/v2";
-const QUOTES = {
-  "0x4200000000000000000000000000000000000006": {s:"ETH", dec:6},
-  "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": {s:"USDC", dec:2},
-  "0x50c5725949a6f0c72e6c4a641f24049a917db0cb": {s:"DAI", dec:2},
-  "0xcbb7c0000ab88b473b1f5a9359efef443bfc53c5": {s:"cbBTC", dec:6}
-};
 let COMMITS = [];
 let MIN = 100, SIDE = "all";
 
@@ -187,68 +180,13 @@ async function getJSON(url){
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function loadTokens(){
-  const feed = await getJSON(FEED_API);
-  const seen = new Set(), out = [];
-  for (const t of (feed.tokens || [])){
-    if (t.chainId !== 8453) continue;
-    const addr = (t.contract || "").toLowerCase();
-    if (!addr || seen.has(addr)) continue;
-    seen.add(addr);
-    out.push({address: t.contract, symbol: (t.symbol || "?").replace(/\s+/g,""), vol24h: t.volume24h || 0, pool: t.pool || null});
-  }
-  return out.slice(0, 10);
-}
-
-async function loadTrades(tok){
-  const mine = tok.address.toLowerCase();
-  const candidates = [];
-  if (tok.pool && tok.pool.length === 42) candidates.push(tok.pool.toLowerCase());
-  try {
-    const pools = await getJSON(GT + "/networks/base/tokens/" + tok.address + "/pools?page=1");
-    const list = pools.data || [];
-    list.sort((a,b) => parseFloat(b.attributes.reserve_in_usd || 0) - parseFloat(a.attributes.reserve_in_usd || 0));
-    for (const p of list.slice(0, 2)){
-      const a = (p.attributes.address || "").toLowerCase();
-      if (a && !candidates.includes(a)) candidates.push(a);
-    }
-  } catch(e){ /* lanjut dengan pool dari Clanker saja */ }
-  const mapRows = rows => rows.map(r => {
-    const a = r.attributes;
-    const fromIsToken = (a.from_token_address || "").toLowerCase() === mine;
-    const tokenAmt = fromIsToken ? parseFloat(a.from_token_amount) : parseFloat(a.to_token_amount);
-    const quoteAddr = (fromIsToken ? a.to_token_address : a.from_token_address) || "";
-    const quoteAmt = fromIsToken ? parseFloat(a.to_token_amount) : parseFloat(a.from_token_amount);
-    const q = QUOTES[quoteAddr.toLowerCase()] || {s:"quote", dec:4};
-    return {
-      hash: a.tx_hash, author: a.tx_from_address, kind: a.kind,
-      usd: parseFloat(a.volume_in_usd || 0), ts: new Date(a.block_timestamp).getTime(),
-      symbol: tok.symbol, token: tok.address, tokenAmt, quoteAmt, quoteSym: q.s, quoteDec: q.dec
-    };
-  }).filter(c => c.usd >= 100 && c.hash);
-  for (const pool of candidates){
-    try {
-      const res = await getJSON(GT + "/networks/base/pools/" + pool + "/trades?page=1");
-      const mapped = mapRows(res.data || []);
-      if (mapped.length) return mapped;
-    } catch(e){ await sleep(700); }
-  }
-  return [];
-}
-
 async function refresh(){
   $("updated").textContent = "scanning…";
   try {
-    const tokens = await loadTokens();
-    const all = [];
-    for (const t of tokens){
-      try { all.push(...await loadTrades(t)); } catch(e){ /* skip token */ }
-      await sleep(400);
-    }
-    const seenTx = new Set();
-    COMMITS = all.filter(c => { const k = c.hash + c.token; if (seenTx.has(k)) return false; seenTx.add(k); return true; })
-                 .sort((a,b) => b.ts - a.ts);
-    $("st-tokens").innerHTML = tokens.length + " <small>tokens</small>";
+    const feed = await getJSON(FEED_API);
+    COMMITS = feed.commits || [];
+    const nTok = (feed.tokens || []).filter(t => t.chainId === 8453).length;
+    $("st-tokens").innerHTML = nTok + " <small>tokens</small>";
     $("updated").textContent = "updated " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"});
     render();
   } catch(e){
