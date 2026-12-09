@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>gitwhale — git log, but the commits are whale trades</title>
+<title>GitWhale — every commit is a buy or a sell</title>
 <meta name="description" content="Whale trades on Clanker tokens (Base), rendered as a git log. Every big buy and sell is a commit. Live from onchain data.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="gitwhale — git log, but the commits are whale trades">
@@ -43,6 +43,10 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .hero h1{font-family:var(--mono);font-size:clamp(26px,4.6vw,42px);line-height:1.12;letter-spacing:-.03em;margin:0 0 10px;font-weight:700}
 .hero h1 .dim{color:var(--muted2)}
 .hero h1 .buy{color:var(--green)} .hero h1 .sell{color:var(--red)}
+.hero h1.brand{font-size:clamp(46px,8.5vw,76px);letter-spacing:-.04em}
+.hero h1.brand em{font-style:normal;color:#60a5fa}
+.tagline{font-family:var(--mono);font-size:clamp(17px,2.6vw,24px);font-weight:700;margin:0 0 10px}
+.tagline .buy{color:var(--green)} .tagline .sell{color:var(--red)}
 .hero p{color:var(--muted);font-size:15.5px;line-height:1.55;margin:0;max-width:640px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0 18px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px}
@@ -103,7 +107,8 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 
 <main class="wrap">
   <section class="hero">
-    <h1><span class="dim">$</span> git log <span class="dim">--whales</span><br>every commit is a <span class="buy">buy</span> or a <span class="sell">sell</span>.</h1>
+    <h1 class="brand">Git<em>Whale</em></h1>
+    <div class="tagline">every commit is a <span class="buy">buy</span> or a <span class="sell">sell</span>.</div>
     <p>Whale-sized trades on the most-traded Clanker tokens on Base, written the way they deserve: as a git history. If a whale moves, it gets committed here — hash, author, timestamp and all.</p>
   </section>
 
