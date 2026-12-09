@@ -53,6 +53,17 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2)}
 .stat .v{font-family:var(--mono);font-size:20px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat .v small{font-size:12px;color:var(--muted);font-weight:500}
+.tokens-hint{font-family:var(--mono);font-size:11.5px;color:var(--muted2);margin:2px 0 8px;letter-spacing:.04em;text-transform:uppercase}
+.tokens{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:thin}
+.tokcard{flex:0 0 auto;min-width:162px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 13px;cursor:pointer;font-family:var(--mono)}
+.tokcard:hover{border-color:rgba(125,211,252,.4)}
+.tokcard.on{border-color:rgba(56,189,248,.6);background:rgba(56,189,248,.1)}
+.tokcard .sym{font-weight:700;font-size:14.5px;color:var(--text);white-space:nowrap}
+.tokcard .sym span{color:var(--muted2);font-weight:500;font-size:11px}
+.tokcard .price{font-size:13px;margin-top:5px;color:#cbd5e1;white-space:nowrap}
+.tokcard .chg{font-size:11.5px;font-weight:700}
+.tokcard .chg.up{color:var(--green)} .tokcard .chg.dn{color:var(--red)}
+.tokcard .sub{font-size:11px;color:var(--muted2);margin-top:5px;line-height:1.55;white-space:nowrap}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
 .chip{font-family:var(--mono);font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:8px 13px;cursor:pointer;min-height:38px}
 .chip:hover{color:#fff;border-color:rgba(125,211,252,.4)}
@@ -119,6 +130,9 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     <div class="stat"><div class="k">Tokens on sonar</div><div class="v" id="st-tokens">—</div></div>
   </section>
 
+  <div class="tokens-hint" id="tokens-hint">tokens on sonar — tap one to filter its whale trades</div>
+  <section class="tokens" id="tokens-panel"></section>
+
   <div class="controls">
     <button class="chip size on" data-min="100">$100+</button>
     <button class="chip size" data-min="500">$500+</button>
@@ -158,6 +172,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 <script>
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
 let COMMITS = [];
+let TOKENS = [], TOKEN_FILTER = null;
 let MIN = 100, SIDE = "all";
 
 const $ = id => document.getElementById(id);
@@ -180,13 +195,39 @@ async function getJSON(url){
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+const fmtPrice = n => !n ? "—" : n >= 1 ? "$" + n.toFixed(2) : "$" + n.toPrecision(3);
+function renderTokens(){
+  const el = $("tokens-panel");
+  el.innerHTML = TOKENS.map(t => {
+    const chg = t.change24h || 0;
+    const cls = chg >= 0 ? "up" : "dn";
+    const sign = chg >= 0 ? "+" : "−";
+    return `<div class="tokcard${TOKEN_FILTER === t.contract ? " on" : ""}" onclick="toggleToken('${t.contract}')">
+      <div class="sym">$${t.symbol} <span>${(t.name || "").slice(0, 16)}</span></div>
+      <div class="price">${fmtPrice(t.priceUsd)} <span class="chg ${cls}">${sign}${Math.abs(chg).toFixed(1)}%</span></div>
+      <div class="sub">MCAP ${fmtUSD(t.marketCap || 0)} · VOL ${fmtUSD(t.volume24h || 0)}<br>HOLDERS ${(t.holders || 0).toLocaleString("en-US")}</div>
+    </div>`;
+  }).join("");
+  const cur = TOKENS.find(t => t.contract === TOKEN_FILTER);
+  $("tokens-hint").textContent = cur
+    ? "showing $" + cur.symbol + " only — tap the token again to clear"
+    : "tokens on sonar — tap one to filter its whale trades";
+}
+function toggleToken(addr){
+  TOKEN_FILTER = TOKEN_FILTER === addr ? null : addr;
+  renderTokens();
+  render();
+}
+
 async function refresh(){
   $("updated").textContent = "scanning…";
   try {
     const feed = await getJSON(FEED_API);
     COMMITS = feed.commits || [];
-    const nTok = (feed.tokens || []).filter(t => t.chainId === 8453).length;
-    $("st-tokens").innerHTML = nTok + " <small>tokens</small>";
+    TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 10);
+    if (TOKEN_FILTER && !TOKENS.some(t => t.contract === TOKEN_FILTER)) TOKEN_FILTER = null;
+    renderTokens();
+    $("st-tokens").innerHTML = TOKENS.length + " <small>tokens</small>";
     $("updated").textContent = "updated " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"});
     render();
   } catch(e){
@@ -196,7 +237,7 @@ async function refresh(){
 }
 
 function render(){
-  const rows = COMMITS.filter(c => c.usd >= MIN && (SIDE === "all" || c.kind === SIDE));
+  const rows = COMMITS.filter(c => c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER));
   const vol = rows.reduce((s,c) => s + c.usd, 0);
   const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   $("st-count").textContent = rows.length;
