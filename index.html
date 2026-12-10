@@ -237,7 +237,7 @@ async function refresh(){
     if (TOKEN_FILTER && !TOKENS.some(t => t.contract === TOKEN_FILTER)) TOKEN_FILTER = null;
     renderTokens();
     $("st-tokens").innerHTML = TOKENS.length + " <small>tokens</small>";
-    $("updated").textContent = "updated " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"});
+    $("updated").textContent = "updated " + new Date().toLocaleTimeString("en-GB", {timeZone:"UTC", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}) + " UTC";
     render();
   } catch(e){
     $("feed").innerHTML = '<div class="empty">📡 sonar lost the signal — the ocean is choppy (API hiccup).<br><br><button class="chip" onclick="refresh()">try again</button></div>';
@@ -259,7 +259,7 @@ function render(){
   $("feed").innerHTML = rows.slice(0, 120).map((c, i) => {
     const [tcls, tlabel] = tier(c.usd);
     const d = new Date(c.ts);
-    const dateStr = d.toLocaleDateString("en-GB", {weekday:"short", day:"2-digit", month:"short", year:"numeric"}) + " " + d.toLocaleTimeString("en-GB");
+    const dateStr = d.toLocaleDateString("en-GB", {timeZone:"UTC", weekday:"short", day:"2-digit", month:"short", year:"numeric"}) + " " + d.toLocaleTimeString("en-GB", {timeZone:"UTC", hour12:false}) + " UTC";
     const sign = c.kind === "buy" ? "+" : "−";
     const verb = c.kind === "buy" ? "buy" : "sell";
     const msg = c.kind === "buy"
