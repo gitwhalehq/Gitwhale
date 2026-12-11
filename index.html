@@ -167,6 +167,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
   <div class="tokens-hint" id="tokens-hint">tokens on sonar — tap one to filter its whale trades</div>
   <section class="tokens" id="tokens-panel"></section>
 
+  <section id="token-detail"></section>
   <div class="controls">
     <button class="chip size on" data-min="100">$100+</button>
     <button class="chip size" data-min="500">$500+</button>
@@ -302,7 +303,9 @@ function render(){
       <div class="row"><span>buys</span><b>${fmtUSD(buyVol)} (${Math.round(buyVol/tot*100)}%)</b></div>
       <div class="row"><span>sells</span><b>${fmtUSD(sellVol)} (${Math.round(sellVol/tot*100)}%)</b></div>
       <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buyVol/tot*100)}%;background:#4ade80"></div></div>
-    </div>`;
+    </div>
+    <div class="card"><h3>whale volume · last 12h (UTC)</h3><div style="display:flex;align-items:flex-end;gap:3px;height:64px">${hourlyBars(srcRows)}</div></div>`;
+  renderDetail();
   if (SOUND && LAST_COUNT && rows.length > LAST_COUNT) beep();
   LAST_COUNT = rows.length;
   if (!rows.length){
@@ -343,6 +346,25 @@ document.querySelectorAll(".chip.side").forEach(b => b.onclick = () => {
   b.classList.add("on"); SIDE = b.dataset.side; render();
 });
 $("refresh").onclick = refresh;
+function hourlyBars(rows){
+  const now = Date.now(), buckets = Array(12).fill(0);
+  for (const c of rows) { const h = Math.floor((now - c.ts) / 3600000); if (h >= 0 && h < 12) buckets[11 - h] += c.usd; }
+  const max = Math.max(...buckets, 1);
+  return buckets.map((v,i) => `<div title="${fmtUSD(v)}" style="flex:1;background:${v ? "#38bdf8" : "var(--line)"};height:${Math.max(4, Math.round(v/max*100))}%;border-radius:3px 3px 0 0"></div>`).join("");
+}
+function renderDetail(){
+  const el = $("token-detail");
+  if (!TOKEN_FILTER) { el.innerHTML = ""; return; }
+  const rows = COMMITS.filter(c => c.token === TOKEN_FILTER);
+  const tok = TOKENS.find(t => t.contract === TOKEN_FILTER) || { symbol: rows[0]?.symbol || "?" };
+  const buy = rows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
+  const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
+  const whales = new Set(rows.map(c => c.author)).size;
+  el.innerHTML = `<div class="levi" style="background:var(--panel);border-color:var(--line)">
+    <b>$${tok.symbol}</b> · ${rows.length} whale commits · ${whales} whales · buys ${fmtUSD(buy)} · sells ${fmtUSD(sell)}
+    <div style="display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:10px">${hourlyBars(rows)}</div>
+    <div style="color:var(--muted2);font-size:11px;margin-top:4px">whale volume per hour · last 12h UTC · tap the token card again to close</div></div>`;
+}
 function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); o.stop(ctx.currentTime + 0.45); } catch(e){} }
 $("search").addEventListener("input", e => { QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
 $("sound").onclick = () => { SOUND = !SOUND; $("sound").textContent = SOUND ? "🔊 sonar" : "🔇 sonar"; if (SOUND) beep(); };
