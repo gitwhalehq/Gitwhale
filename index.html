@@ -313,7 +313,7 @@ function render(){
       <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
       <div class="c-meta">Author: <b>${short(c.author)}</b> &lt;whale@base&gt;</div>
       <div class="c-meta">Date:&nbsp;&nbsp; ${dateStr}</div>
-      <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base — tracked by @gitwhale\ngitwhalehq.github.io/Gitwhale")}">𝕏 share</a></div>
+      <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base\nwhale: " + c.author + "\ntx: basescan.org/tx/" + c.hash + "\ntracked by @gitwhale · gitwhalehq.github.io/Gitwhale")}">𝕏 share</a></div>
     </div>`;
   }).join("");
 }
