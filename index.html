@@ -169,7 +169,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 
   <section id="token-detail"></section>
   <div class="controls">
-    <button class="chip size on" data-min="25">$25+</button>
+    <button class="chip size on" data-min="10">$10+</button>
     <button class="chip size" data-min="500">$500+</button>
     <button class="chip size" data-min="1000">$1k+</button>
     <button class="chip size" data-min="5000">$5k+</button>
@@ -208,7 +208,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
 let COMMITS = [];
 let TOKENS = [], TOKEN_FILTER = null;
-let MIN = 25, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
+let MIN = 10, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
 
 const $ = id => document.getElementById(id);
 const fmtUSD = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n/1e3).toFixed(1) + "k" : "$" + n.toFixed(2);
@@ -221,7 +221,7 @@ function ago(ts){
   if (s < 86400) return Math.floor(s/3600) + " hours ago";
   return Math.floor(s/86400) + " days ago";
 }
-function tier(usd){ return usd >= 10000 ? ["mega","LEVIATHAN"] : usd >= 2500 ? ["big","BIG WHALE"] : usd >= 100 ? ["whale","WHALE"] : usd >= 50 ? ["shark","SHARK"] : ["dolphin","DOLPHIN"]; }
+function tier(usd){ return usd >= 10000 ? ["mega","LEVIATHAN"] : usd >= 2500 ? ["big","BIG WHALE"] : usd >= 100 ? ["whale","WHALE"] : usd >= 50 ? ["shark","SHARK"] : usd >= 25 ? ["dolphin","DOLPHIN"] : ["fish","FISH"]; }
 
 async function getJSON(url){
   const r = await fetch(url, {headers:{"accept":"application/json"}});
