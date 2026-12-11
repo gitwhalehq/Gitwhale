@@ -232,7 +232,10 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtPrice = n => !n ? "—" : n >= 1 ? "$" + n.toFixed(2) : "$" + n.toPrecision(3);
 function renderTokens(){
   const el = $("tokens-panel");
-  el.innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC && (!QUERY || t.symbol.toLowerCase().includes(QUERY))).map(t => {
+  const whaleVol = {};
+  for (const c of COMMITS) if ((c.source || "clanker") === SRC) whaleVol[c.token] = (whaleVol[c.token] || 0) + c.usd;
+  el.innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC && (!QUERY || t.symbol.toLowerCase().includes(QUERY)))
+    .sort((a, b) => (whaleVol[b.contract] || 0) - (whaleVol[a.contract] || 0) || (b.volume24h || 0) - (a.volume24h || 0)).map(t => {
     const chg = t.change24h || 0;
     const cls = chg >= 0 ? "up" : "dn";
     const sign = chg >= 0 ? "+" : "−";
