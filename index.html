@@ -245,7 +245,7 @@ async function refresh(){
   try {
     const feed = await getJSON(FEED_API);
     COMMITS = feed.commits || [];
-    TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 15);
+    TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30);
     if (TOKEN_FILTER && !TOKENS.some(t => t.contract === TOKEN_FILTER)) TOKEN_FILTER = null;
     renderTokens();
     $("st-tokens").innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).length + " <small>tokens</small>";
