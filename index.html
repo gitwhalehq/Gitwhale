@@ -369,7 +369,7 @@ function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudi
 $("search").addEventListener("input", e => { QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
 $("sound").onclick = () => { SOUND = !SOUND; $("sound").textContent = SOUND ? "🔊 sonar" : "🔇 sonar"; if (SOUND) beep(); };
 refresh();
-setInterval(refresh, 120000);
+setInterval(refresh, 15000);
 </script>
 </body>
 </html>
