@@ -242,7 +242,7 @@ function renderTokens(){
     known.add(c.token);
     extra.push({ symbol: c.symbol, name: "whale spotted", contract: c.token, source: SRC, priceUsd: 0, change24h: 0, marketCap: 0, volume24h: whaleVol[c.token] || 0, holders: 0 });
   }
-  el.innerHTML = [...TOKENS, ...extra].filter(t => (t.source || "clanker") === SRC && (!QUERY || t.symbol.toLowerCase().includes(QUERY)))
+  el.innerHTML = [...TOKENS, ...extra].filter(t => (t.source || "clanker") === SRC && (whaleVol[t.contract] || 0) > 0 && (!QUERY || t.symbol.toLowerCase().includes(QUERY)))
     .sort((a, b) => (whaleVol[b.contract] || 0) - (whaleVol[a.contract] || 0) || (b.volume24h || 0) - (a.volume24h || 0)).map(t => {
     const chg = t.change24h || 0;
     const cls = chg >= 0 ? "up" : "dn";
