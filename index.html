@@ -73,6 +73,16 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .tokcard .chg{font-size:11.5px;font-weight:700}
 .tokcard .chg.up{color:var(--green)} .tokcard .chg.dn{color:var(--red)}
 .tokcard .sub{font-size:11px;color:var(--muted2);margin-top:5px;line-height:1.55;white-space:nowrap}
+.board{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:0 0 14px}
+.board .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-family:var(--mono);font-size:12.5px}
+.board h3{margin:0 0 8px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted2)}
+.board .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--muted)}
+.board .row b{color:var(--text)}
+.levi{background:linear-gradient(90deg,rgba(245,197,66,.16),rgba(251,113,133,.16));border:1px solid rgba(245,197,66,.5);border-radius:14px;padding:12px 16px;margin:0 0 14px;font-family:var(--mono);font-size:14px}
+.searchrow{display:flex;gap:8px;margin:0 0 10px}
+.searchrow input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none}
+.share{color:var(--muted2);text-decoration:none;font-size:12px}
+.share:hover{color:#7dd3fc}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
 .src{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:1px 7px;vertical-align:1px}
 .src.bankr{color:#f5c542;border-color:rgba(245,197,66,.45)}
@@ -151,6 +161,9 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     <div class="stat"><div class="k">Tokens on sonar</div><div class="v" id="st-tokens">—</div></div>
   </section>
 
+  <div id="leviathan"></div>
+  <section class="board" id="whale-board"></section>
+  <div class="searchrow"><input id="search" type="search" placeholder="search token symbol…" autocomplete="off"><button class="chip" id="sound">🔇 sonar</button></div>
   <div class="tokens-hint" id="tokens-hint">tokens on sonar — tap one to filter its whale trades</div>
   <section class="tokens" id="tokens-panel"></section>
 
@@ -194,7 +207,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
 let COMMITS = [];
 let TOKENS = [], TOKEN_FILTER = null;
-let MIN = 100, SIDE = "all", SRC = "clanker";
+let MIN = 100, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
 
 const $ = id => document.getElementById(id);
 const fmtUSD = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n/1e3).toFixed(1) + "k" : "$" + n.toFixed(2);
@@ -219,7 +232,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fmtPrice = n => !n ? "—" : n >= 1 ? "$" + n.toFixed(2) : "$" + n.toPrecision(3);
 function renderTokens(){
   const el = $("tokens-panel");
-  el.innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).map(t => {
+  el.innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC && (!QUERY || t.symbol.toLowerCase().includes(QUERY))).map(t => {
     const chg = t.change24h || 0;
     const cls = chg >= 0 ? "up" : "dn";
     const sign = chg >= 0 ? "+" : "−";
@@ -258,12 +271,30 @@ async function refresh(){
 }
 
 function render(){
-  const rows = COMMITS.filter(c => (c.source || "clanker") === SRC && c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER));
+  const rows = COMMITS.filter(c => (c.source || "clanker") === SRC && (!QUERY || c.symbol.toLowerCase().includes(QUERY)) && c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER));
   const vol = rows.reduce((s,c) => s + c.usd, 0);
   const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   $("st-count").textContent = rows.length;
   $("st-vol").textContent = fmtUSD(vol);
   $("st-big").innerHTML = big ? fmtUSD(big.usd) + " <small>$" + big.symbol + "</small>" : "—";
+  const srcRows = COMMITS.filter(c => (c.source || "clanker") === SRC);
+  const lev = srcRows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  $("leviathan").innerHTML = lev && lev.usd >= 5000 ? `<div class="levi">🚨 <b>LEVIATHAN SPOTTED</b> — ${fmtUSD(lev.usd)} ${lev.kind} $${lev.symbol} · ${ago(lev.ts)}</div>` : "";
+  const byAuthor = {};
+  for (const c of srcRows) { const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0 }; a[c.kind] += c.usd; a.n++; }
+  const topWhales = Object.entries(byAuthor).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
+  const buyVol = srcRows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
+  const sellVol = srcRows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
+  const tot = buyVol + sellVol || 1;
+  $("whale-board").innerHTML = `
+    <div class="card"><h3>🐋 top whales · ${SRC}</h3>${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <b>${short(a)}</b> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}</div>
+    <div class="card"><h3>buy vs sell pressure</h3>
+      <div class="row"><span>buys</span><b>${fmtUSD(buyVol)} (${Math.round(buyVol/tot*100)}%)</b></div>
+      <div class="row"><span>sells</span><b>${fmtUSD(sellVol)} (${Math.round(sellVol/tot*100)}%)</b></div>
+      <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buyVol/tot*100)}%;background:#4ade80"></div></div>
+    </div>`;
+  if (SOUND && LAST_COUNT && rows.length > LAST_COUNT) beep();
+  LAST_COUNT = rows.length;
   if (!rows.length){
     $("feed").innerHTML = '<div class="empty">🐋💨 no whale commits at this size yet — lower the filter or wait for the next splash.</div>';
     return;
@@ -282,7 +313,7 @@ function render(){
       <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
       <div class="c-meta">Author: <b>${short(c.author)}</b> &lt;whale@base&gt;</div>
       <div class="c-meta">Date:&nbsp;&nbsp; ${dateStr}</div>
-      <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span></div>
+      <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base — tracked by @gitwhale\ngitwhalehq.github.io/Gitwhale")}">𝕏 share</a></div>
     </div>`;
   }).join("");
 }
@@ -302,6 +333,9 @@ document.querySelectorAll(".chip.side").forEach(b => b.onclick = () => {
   b.classList.add("on"); SIDE = b.dataset.side; render();
 });
 $("refresh").onclick = refresh;
+function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); o.stop(ctx.currentTime + 0.45); } catch(e){} }
+$("search").addEventListener("input", e => { QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
+$("sound").onclick = () => { SOUND = !SOUND; $("sound").textContent = SOUND ? "🔊 sonar" : "🔇 sonar"; if (SOUND) beep(); };
 refresh();
 setInterval(refresh, 120000);
 </script>
