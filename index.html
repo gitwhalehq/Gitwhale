@@ -221,7 +221,7 @@ function ago(ts){
   if (s < 86400) return Math.floor(s/3600) + " hours ago";
   return Math.floor(s/86400) + " days ago";
 }
-function tier(usd){ return usd >= 10000 ? ["mega","LEVIATHAN"] : usd >= 2500 ? ["big","BIG WHALE"] : ["whale","WHALE"]; }
+function tier(usd){ return usd >= 10000 ? ["mega","LEVIATHAN"] : usd >= 2500 ? ["big","BIG WHALE"] : usd >= 100 ? ["whale","WHALE"] : ["shark","SHARK"]; }
 
 async function getJSON(url){
   const r = await fetch(url, {headers:{"accept":"application/json"}});
