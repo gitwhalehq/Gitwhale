@@ -236,7 +236,7 @@ let TOKENS = [], TOKEN_FILTER = null;
 let MIN = 10, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
 let DEEP_TOKEN = new URLSearchParams(location.search).get("token");
 let DEEP_TX = (new URLSearchParams(location.search).get("tx") || "").toLowerCase() || null;
-let DEEP_TX_DONE = false;
+let DEEP_TX_SCROLLS = 0;
 
 const $ = id => document.getElementById(id);
 const fmtUSD = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n/1e3).toFixed(1) + "k" : "$" + n.toFixed(2);
@@ -302,7 +302,7 @@ async function refresh(){
     COMMITS = feed.commits || [];
     TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30);
     let deepApplied = false;
-    if (DEEP_TX && !DEEP_TX_DONE) {
+    if (DEEP_TX) {
       const tc = COMMITS.find(c => c.hash.toLowerCase() === DEEP_TX || c.id.toLowerCase() === DEEP_TX);
       if (tc) {
         TOKEN_FILTER = tc.token;
@@ -328,11 +328,11 @@ async function refresh(){
     $("st-tokens").innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).length + " <small>tokens</small>";
     $("updated").textContent = "updated " + new Date().toLocaleTimeString("en-GB", {timeZone:"UTC", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}) + " UTC";
     render();
-    if (DEEP_TX && !DEEP_TX_DONE) {
+    if (DEEP_TX && DEEP_TX_SCROLLS < 3) {
       const el = document.querySelector('.commit[data-hash="' + DEEP_TX + '"]');
-      if (el) { el.scrollIntoView({block:"center"}); DEEP_TX_DONE = true; }
+      if (el) { el.scrollIntoView({block:"center"}); DEEP_TX_SCROLLS++; }
       else if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
-    } else if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
+    } else if (deepApplied && !DEEP_TX) $("token-detail").scrollIntoView({block:"start"});
   } catch(e){
     $("feed").innerHTML = '<div class="empty">📡 sonar lost the signal — the ocean is choppy (API hiccup).<br><br><button class="chip" onclick="refresh()">try again</button></div>';
     $("updated").textContent = "connection failed";
@@ -371,9 +371,9 @@ function render(){
     return;
   }
   RENDERED = rows.slice(0, 120);
-  if (DEEP_TX && !RENDERED.some(c => c.hash.toLowerCase() === DEEP_TX)) {
+  if (DEEP_TX) {
     const tc = rows.find(c => c.hash.toLowerCase() === DEEP_TX);
-    if (tc) RENDERED = [tc, ...RENDERED];
+    if (tc) RENDERED = [tc, ...RENDERED.filter(c => c.hash.toLowerCase() !== DEEP_TX)];
   }
   $("feed").innerHTML = RENDERED.map((c, i) => {
     const [tcls, tlabel] = tier(c.usd);
