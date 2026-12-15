@@ -300,6 +300,10 @@ async function refresh(){
   try {
     const feed = await getJSON(FEED_API);
     COMMITS = feed.commits || [];
+    if (DEEP_TX && !COMMITS.some(c => c.hash.toLowerCase() === DEEP_TX)) {
+      const p = new URLSearchParams(location.search);
+      if (p.get("sym")) COMMITS.unshift({id: DEEP_TX, hash: DEEP_TX, author: p.get("author") || "", kind: p.get("kind") || "buy", usd: +p.get("usd") || 0, ts: +p.get("ts") || Date.now(), symbol: p.get("sym"), token: p.get("token") || "", source: p.get("src") || "clanker", tokenAmt: +p.get("amt") || 0, quoteAmt: +p.get("quote") || 0, quoteSym: p.get("qs") || "ETH", quoteDec: +(p.get("qd") || 6)});
+    }
     TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30);
     let deepApplied = false;
     if (DEEP_TX) {
@@ -482,7 +486,7 @@ async function shareCard(i){
   try { await document.fonts.ready; } catch(e){}
   const cv = drawCard(c);
   const [, tlabel] = tier(c.usd);
-  CARD_CAPTION = "🐋 " + fmtUSD(c.usd) + " " + c.kind + " on $" + c.symbol + " (" + tlabel + ")\nwhale " + short(c.author) + " · Base\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=card&token=" + c.token + "&tx=" + c.hash;
+  CARD_CAPTION = "🐋 " + fmtUSD(c.usd) + " " + c.kind + " on $" + c.symbol + " (" + tlabel + ")\nwhale " + short(c.author) + " · Base\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=card&token=" + c.token + "&tx=" + c.hash + "&sym=" + encodeURIComponent(c.symbol) + "&kind=" + c.kind + "&usd=" + Math.round(c.usd) + "&author=" + c.author + "&ts=" + c.ts + "&amt=" + c.tokenAmt + "&quote=" + c.quoteAmt + "&qs=" + c.quoteSym + "&qd=" + c.quoteDec + "&src=" + (c.source || "clanker");
   CARD_NAME = "gitwhale-" + String(c.symbol).toLowerCase().replace(/[^a-z0-9]+/g, "") + "-" + c.kind + ".png";
   cv.toBlob(b => {
     CARD_BLOB = b;
