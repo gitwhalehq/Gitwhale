@@ -118,6 +118,7 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .commit{padding:13px 0 13px 16px;border-left:2px solid rgba(125,211,252,.18);margin-left:5px;position:relative}
 .commit::before{content:"";position:absolute;left:-5px;top:20px;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px rgba(56,189,248,.8)}
 .commit.big::before{background:var(--amber);box-shadow:0 0 12px rgba(251,191,36,.9)}
+.commit.hl{background:rgba(56,189,248,.13);border-radius:10px;box-shadow:0 0 0 1px rgba(56,189,248,.55),0 0 24px rgba(56,189,248,.25);padding-right:12px}
 .commit.mega::before{background:#f472b6;box-shadow:0 0 14px rgba(244,114,182,.95)}
 .c-hash{color:var(--amber);font-weight:700}
 .c-hash a{color:var(--amber)}
@@ -234,6 +235,8 @@ let COMMITS = [];
 let TOKENS = [], TOKEN_FILTER = null;
 let MIN = 10, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
 let DEEP_TOKEN = new URLSearchParams(location.search).get("token");
+let DEEP_TX = (new URLSearchParams(location.search).get("tx") || "").toLowerCase() || null;
+let DEEP_TX_DONE = false;
 
 const $ = id => document.getElementById(id);
 const fmtUSD = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n/1e3).toFixed(1) + "k" : "$" + n.toFixed(2);
@@ -299,6 +302,16 @@ async function refresh(){
     COMMITS = feed.commits || [];
     TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30);
     let deepApplied = false;
+    if (DEEP_TX && !DEEP_TX_DONE) {
+      const tc = COMMITS.find(c => c.hash.toLowerCase() === DEEP_TX || c.id.toLowerCase() === DEEP_TX);
+      if (tc) {
+        TOKEN_FILTER = tc.token;
+        SRC = tc.source || SRC;
+        if (tc.usd < MIN) MIN = 0;
+        document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.src === SRC));
+        deepApplied = true;
+      }
+    }
     if (DEEP_TOKEN) {
       const q = DEEP_TOKEN.toLowerCase();
       const hit = TOKENS.find(t => t.contract.toLowerCase() === q) || TOKENS.find(t => t.symbol.toLowerCase() === q) || COMMITS.find(c => c.token.toLowerCase() === q);
@@ -315,7 +328,11 @@ async function refresh(){
     $("st-tokens").innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).length + " <small>tokens</small>";
     $("updated").textContent = "updated " + new Date().toLocaleTimeString("en-GB", {timeZone:"UTC", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}) + " UTC";
     render();
-    if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
+    if (DEEP_TX && !DEEP_TX_DONE) {
+      const el = document.querySelector('.commit[data-hash="' + DEEP_TX + '"]');
+      if (el) { el.scrollIntoView({block:"center"}); DEEP_TX_DONE = true; }
+      else if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
+    } else if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
   } catch(e){
     $("feed").innerHTML = '<div class="empty">📡 sonar lost the signal — the ocean is choppy (API hiccup).<br><br><button class="chip" onclick="refresh()">try again</button></div>';
     $("updated").textContent = "connection failed";
@@ -354,6 +371,10 @@ function render(){
     return;
   }
   RENDERED = rows.slice(0, 120);
+  if (DEEP_TX && !RENDERED.some(c => c.hash.toLowerCase() === DEEP_TX)) {
+    const tc = rows.find(c => c.hash.toLowerCase() === DEEP_TX);
+    if (tc) RENDERED = [tc, ...RENDERED];
+  }
   $("feed").innerHTML = RENDERED.map((c, i) => {
     const [tcls, tlabel] = tier(c.usd);
     const d = new Date(c.ts);
@@ -363,7 +384,7 @@ function render(){
     const msg = c.kind === "buy"
       ? `buy ${fmtAmt(c.tokenAmt)} ${c.symbol} for ${c.quoteAmt.toFixed(c.quoteDec)} ${c.quoteSym}`
       : `sell ${fmtAmt(c.tokenAmt)} ${c.symbol} for ${c.quoteAmt.toFixed(c.quoteDec)} ${c.quoteSym}`;
-    return `<div class="commit ${tcls}">
+    return `<div class="commit ${tcls}${DEEP_TX && c.hash.toLowerCase() === DEEP_TX ? " hl" : ""}" data-hash="${c.hash.toLowerCase()}">
       <div><span class="c-hash">commit <a href="https://basescan.org/tx/${c.hash}" target="_blank" rel="noopener">${c.hash.slice(0,16)}…</a></span>
       <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
       <div class="c-meta">Author: <b>${short(c.author)}</b> &lt;whale@base&gt;</div>
@@ -461,7 +482,7 @@ async function shareCard(i){
   try { await document.fonts.ready; } catch(e){}
   const cv = drawCard(c);
   const [, tlabel] = tier(c.usd);
-  CARD_CAPTION = "🐋 " + fmtUSD(c.usd) + " " + c.kind + " on $" + c.symbol + " (" + tlabel + ")\nwhale " + short(c.author) + " · Base\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=card&token=" + c.token;
+  CARD_CAPTION = "🐋 " + fmtUSD(c.usd) + " " + c.kind + " on $" + c.symbol + " (" + tlabel + ")\nwhale " + short(c.author) + " · Base\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=card&token=" + c.token + "&tx=" + c.hash;
   CARD_NAME = "gitwhale-" + String(c.symbol).toLowerCase().replace(/[^a-z0-9]+/g, "") + "-" + c.kind + ".png";
   cv.toBlob(b => {
     CARD_BLOB = b;
