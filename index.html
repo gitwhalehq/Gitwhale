@@ -209,6 +209,7 @@ const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
 let COMMITS = [];
 let TOKENS = [], TOKEN_FILTER = null;
 let MIN = 10, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
+let DEEP_TOKEN = new URLSearchParams(location.search).get("token");
 
 const $ = id => document.getElementById(id);
 const fmtUSD = n => n >= 1e6 ? "$" + (n/1e6).toFixed(2) + "M" : n >= 1e3 ? "$" + (n/1e3).toFixed(1) + "k" : "$" + n.toFixed(2);
@@ -253,13 +254,16 @@ function renderTokens(){
       <div class="sub">WHALE VOL ${fmtUSD(whaleVol[t.contract] || 0)}<br>MCAP ${fmtUSD(t.marketCap || 0)} · VOL ${fmtUSD(t.volume24h || 0)}${t.holders ? "<br>HOLDERS " + t.holders.toLocaleString("en-US") : ""}</div>
     </div>`;
   }).join("");
-  const cur = TOKENS.find(t => t.contract === TOKEN_FILTER);
+  const cur = TOKENS.find(t => t.contract === TOKEN_FILTER) || (TOKEN_FILTER ? {symbol: (COMMITS.find(c => c.token === TOKEN_FILTER) || {}).symbol || "?"} : null);
   $("tokens-hint").textContent = cur
     ? "showing $" + cur.symbol + " only — tap the token again to clear"
     : "tokens on sonar — tap one to filter its whale trades";
 }
 function toggleToken(addr){
   TOKEN_FILTER = TOKEN_FILTER === addr ? null : addr;
+  const u = new URL(location.href);
+  if (TOKEN_FILTER) u.searchParams.set("token", TOKEN_FILTER); else u.searchParams.delete("token");
+  history.replaceState(null, "", u);
   renderTokens();
   render();
 }
@@ -270,11 +274,24 @@ async function refresh(){
     const feed = await getJSON(FEED_API);
     COMMITS = feed.commits || [];
     TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30);
-    if (TOKEN_FILTER && !TOKENS.some(t => t.contract === TOKEN_FILTER)) TOKEN_FILTER = null;
+    let deepApplied = false;
+    if (DEEP_TOKEN) {
+      const q = DEEP_TOKEN.toLowerCase();
+      const hit = TOKENS.find(t => t.contract.toLowerCase() === q) || TOKENS.find(t => t.symbol.toLowerCase() === q) || COMMITS.find(c => c.token.toLowerCase() === q);
+      if (hit) {
+        TOKEN_FILTER = hit.contract || hit.token;
+        SRC = hit.source || SRC;
+        document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.src === SRC));
+        deepApplied = true;
+      }
+      DEEP_TOKEN = null;
+    }
+    if (TOKEN_FILTER && !TOKENS.some(t => t.contract === TOKEN_FILTER) && !COMMITS.some(c => c.token === TOKEN_FILTER)) TOKEN_FILTER = null;
     renderTokens();
     $("st-tokens").innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).length + " <small>tokens</small>";
     $("updated").textContent = "updated " + new Date().toLocaleTimeString("en-GB", {timeZone:"UTC", hour:"2-digit", minute:"2-digit", second:"2-digit", hour12:false}) + " UTC";
     render();
+    if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
   } catch(e){
     $("feed").innerHTML = '<div class="empty">📡 sonar lost the signal — the ocean is choppy (API hiccup).<br><br><button class="chip" onclick="refresh()">try again</button></div>';
     $("updated").textContent = "connection failed";
