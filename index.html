@@ -21,6 +21,7 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://raspy-term-16e0.mugentclank.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -295,15 +296,44 @@ function toggleToken(addr){
   render();
 }
 
+function synthCommit(){
+  const p = new URLSearchParams(location.search);
+  if (!DEEP_TX || !p.get("sym")) return null;
+  return {id: DEEP_TX, hash: DEEP_TX, author: p.get("author") || "", kind: p.get("kind") || "buy", usd: +p.get("usd") || 0, ts: +p.get("ts") || Date.now(), symbol: p.get("sym"), token: p.get("token") || "", source: p.get("src") || "clanker", tokenAmt: +p.get("amt") || 0, quoteAmt: +p.get("quote") || 0, quoteSym: p.get("qs") || "ETH", quoteDec: +(p.get("qd") || 6)};
+}
+function bootInstant(){
+  let booted = false;
+  try {
+    const raw = localStorage.getItem("gw-feed-v1");
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && d.commits && d.commits.length) { COMMITS = d.commits; TOKENS = d.tokens || []; booted = true; }
+    }
+  } catch(e){}
+  const sc = synthCommit();
+  if (sc && !COMMITS.some(c => c.hash.toLowerCase() === DEEP_TX)) { COMMITS = [sc, ...COMMITS]; booted = true; }
+  if (sc) { TOKEN_FILTER = sc.token || TOKEN_FILTER; SRC = sc.source || SRC; if (sc.usd < MIN) MIN = 0;
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.src === SRC)); }
+  else if (DEEP_TOKEN) {
+    const q = DEEP_TOKEN.toLowerCase();
+    const hit = TOKENS.find(t => t.contract.toLowerCase() === q) || TOKENS.find(t => t.symbol.toLowerCase() === q) || COMMITS.find(c => c.token.toLowerCase() === q);
+    if (hit) { TOKEN_FILTER = hit.contract || hit.token; SRC = hit.source || SRC;
+      document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.src === SRC)); }
+  }
+  if (booted) {
+    renderTokens(); render();
+    $("updated").textContent = "updating…";
+    if (DEEP_TX) { const el = document.querySelector('.commit[data-hash="' + DEEP_TX + '"]'); if (el) el.scrollIntoView({block:"center"}); }
+  }
+}
 async function refresh(){
-  $("updated").textContent = "scanning…";
+  $("updated").textContent = COMMITS.length ? "updating…" : "scanning…";
   try {
     const feed = await getJSON(FEED_API);
     COMMITS = feed.commits || [];
-    if (DEEP_TX && !COMMITS.some(c => c.hash.toLowerCase() === DEEP_TX)) {
-      const p = new URLSearchParams(location.search);
-      if (p.get("sym")) COMMITS.unshift({id: DEEP_TX, hash: DEEP_TX, author: p.get("author") || "", kind: p.get("kind") || "buy", usd: +p.get("usd") || 0, ts: +p.get("ts") || Date.now(), symbol: p.get("sym"), token: p.get("token") || "", source: p.get("src") || "clanker", tokenAmt: +p.get("amt") || 0, quoteAmt: +p.get("quote") || 0, quoteSym: p.get("qs") || "ETH", quoteDec: +(p.get("qd") || 6)});
-    }
+    const sc = synthCommit();
+    if (sc && !COMMITS.some(c => c.hash.toLowerCase() === DEEP_TX)) COMMITS.unshift(sc);
+    try { localStorage.setItem("gw-feed-v1", JSON.stringify({at: Date.now(), commits: feed.commits || [], tokens: (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30)})); } catch(e){}
     TOKENS = (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30);
     let deepApplied = false;
     if (DEEP_TX) {
@@ -338,6 +368,7 @@ async function refresh(){
       else if (deepApplied) $("token-detail").scrollIntoView({block:"start"});
     } else if (deepApplied && !DEEP_TX) $("token-detail").scrollIntoView({block:"start"});
   } catch(e){
+    if (COMMITS.length) { $("updated").textContent = "connection hiccup — showing last data"; return; }
     $("feed").innerHTML = '<div class="empty">📡 sonar lost the signal — the ocean is choppy (API hiccup).<br><br><button class="chip" onclick="refresh()">try again</button></div>';
     $("updated").textContent = "connection failed";
   }
@@ -513,6 +544,7 @@ async function copyCaption(btn){
   try { await navigator.clipboard.writeText(CARD_CAPTION); if (btn) { const t = btn.textContent; btn.textContent = "✓ copied"; setTimeout(() => btn.textContent = t, 1600); } } catch(e){}
 }
 
+bootInstant();
 refresh();
 setInterval(refresh, 15000);
 </script>
