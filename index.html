@@ -83,6 +83,16 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .searchrow input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:10px 16px;color:var(--text);font-family:var(--mono);font-size:13px;outline:none}
 .share{color:var(--muted2);text-decoration:none;font-size:12px}
 .share:hover{color:#7dd3fc}
+.cardbtn{font-family:var(--mono);font-size:12px;color:var(--muted2);background:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer;vertical-align:1px}
+.cardbtn:hover{color:#7dd3fc;border-color:rgba(125,211,252,.45)}
+.modal{position:fixed;inset:0;background:rgba(2,8,16,.85);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}
+.modal.open{display:flex}
+.modal-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:720px;width:100%;max-height:92vh;overflow:auto}
+.modal-box h3{margin:0 0 12px;font-family:var(--mono);font-size:15px}
+.modal-box img{width:100%;border-radius:10px;display:block;border:1px solid var(--line)}
+#card-caption{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:pre-wrap;word-break:break-all;margin:12px 0 0;line-height:1.6}
+.modal-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.modal-actions .chip{flex:1;min-width:110px}
 .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 14px}
 .src{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:1px 7px;vertical-align:1px}
 .src.bankr{color:#f5c542;border-color:rgba(245,197,66,.45)}
@@ -203,6 +213,20 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     </div>
   </footer>
 </main>
+<div class="modal" id="card-modal" onclick="if(event.target===this)closeCard()">
+  <div class="modal-box">
+    <h3>🖼 share card — siap posting ke X</h3>
+    <img id="card-img" alt="GitWhale share card">
+    <p id="card-caption"></p>
+    <div class="modal-actions">
+      <button class="chip" onclick="shareNative()">↗ share</button>
+      <button class="chip" onclick="downloadCard()">⬇ download PNG</button>
+      <button class="chip" onclick="copyCaption(this)">⧉ copy caption</button>
+      <button class="chip" onclick="closeCard()">✕ tutup</button>
+    </div>
+  </div>
+</div>
+
 
 <script>
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
@@ -329,7 +353,8 @@ function render(){
     $("feed").innerHTML = '<div class="empty">🐋💨 no whale commits at this size yet — lower the filter or wait for the next splash.</div>';
     return;
   }
-  $("feed").innerHTML = rows.slice(0, 120).map((c, i) => {
+  RENDERED = rows.slice(0, 120);
+  $("feed").innerHTML = RENDERED.map((c, i) => {
     const [tcls, tlabel] = tier(c.usd);
     const d = new Date(c.ts);
     const dateStr = d.toLocaleDateString("en-GB", {timeZone:"UTC", weekday:"short", day:"2-digit", month:"short", year:"numeric"}) + " " + d.toLocaleTimeString("en-GB", {timeZone:"UTC", hour12:false}) + " UTC";
@@ -343,7 +368,7 @@ function render(){
       <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
       <div class="c-meta">Author: <b>${short(c.author)}</b> &lt;whale@base&gt;</div>
       <div class="c-meta">Date:&nbsp;&nbsp; ${dateStr}</div>
-      <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base\nwhale: " + c.author + "\ntx: basescan.org/tx/" + c.hash + "\ntracked by @gitwhale · gitwhalehq.github.io/Gitwhale")}">𝕏 share</a></div>
+      <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base\nwhale: " + c.author + "\ntx: basescan.org/tx/" + c.hash + "\ntracked by @gitwhale · gitwhalehq.github.io/Gitwhale")}">𝕏 share</a> <button class="cardbtn" onclick="shareCard(${i})">🖼 card</button></div>
     </div>`;
   }).join("");
 }
@@ -385,6 +410,84 @@ function renderDetail(){
 function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); o.stop(ctx.currentTime + 0.45); } catch(e){} }
 $("search").addEventListener("input", e => { QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
 $("sound").onclick = () => { SOUND = !SOUND; $("sound").textContent = SOUND ? "🔊 sonar" : "🔇 sonar"; if (SOUND) beep(); };
+
+let RENDERED = [], CARD_BLOB = null, CARD_CAPTION = "", CARD_NAME = "gitwhale-card.png";
+function drawCard(c){
+  const cv = document.createElement("canvas"); cv.width = 1200; cv.height = 675;
+  const x = cv.getContext("2d");
+  const buy = c.kind === "buy", accent = buy ? "#4ade80" : "#fb7185";
+  const [tcls, tlabel] = tier(c.usd);
+  const tierColor = tcls === "mega" ? "#f472b6" : tcls === "big" ? "#fbbf24" : "#38bdf8";
+  const g = x.createLinearGradient(0, 0, 1200, 675);
+  g.addColorStop(0, "#04101e"); g.addColorStop(1, "#0a2138");
+  x.fillStyle = g; x.fillRect(0, 0, 1200, 675);
+  x.strokeStyle = "rgba(56,189,248,.16)"; x.lineWidth = 2;
+  for (const r of [90, 170, 250, 330]) { x.beginPath(); x.arc(1120, 60, r, 0, Math.PI * 2); x.stroke(); }
+  x.fillStyle = accent; x.fillRect(0, 0, 14, 675);
+  x.textBaseline = "alphabetic";
+  x.font = "700 46px 'JetBrains Mono', monospace"; x.fillStyle = "#e6f4ff";
+  x.fillText("🐋 git", 64, 92);
+  const w1 = x.measureText("🐋 git").width;
+  x.fillStyle = "#38bdf8"; x.fillText("whale", 64 + w1, 92);
+  x.font = "700 30px 'JetBrains Mono', monospace";
+  const tw = x.measureText(tlabel).width + 44;
+  x.strokeStyle = tierColor; x.lineWidth = 2.5;
+  x.beginPath(); x.roundRect(1200 - 64 - tw, 48, tw, 56, 28); x.stroke();
+  x.fillStyle = tierColor; x.fillText(tlabel, 1200 - 64 - tw + 22, 87);
+  const sym = "$" + String(c.symbol).slice(0, 14);
+  x.fillStyle = "#e6f4ff"; x.font = "800 104px 'JetBrains Mono', monospace";
+  x.fillText(sym, 64, 268);
+  x.fillStyle = accent; x.font = "800 92px 'JetBrains Mono', monospace";
+  x.fillText((buy ? "BUY " : "SELL ") + fmtUSD(c.usd), 64, 382);
+  x.fillStyle = "#8fb3cc"; x.font = "500 34px 'JetBrains Mono', monospace";
+  x.fillText(fmtAmt(c.tokenAmt) + " " + String(c.symbol).slice(0, 14) + " · " + c.quoteAmt.toFixed(c.quoteDec) + " " + c.quoteSym, 64, 446);
+  const d = new Date(c.ts);
+  const dateStr = d.toLocaleDateString("en-GB", {timeZone:"UTC", day:"2-digit", month:"short", year:"numeric"}) + " " + d.toLocaleTimeString("en-GB", {timeZone:"UTC", hour:"2-digit", minute:"2-digit", hour12:false}) + " UTC";
+  x.font = "500 29px 'JetBrains Mono', monospace"; x.fillStyle = "#5d7d99";
+  x.fillText("commit " + c.hash.slice(0, 16) + "…  ·  author " + short(c.author), 64, 528);
+  x.fillText(dateStr + "  ·  " + (c.source || "clanker") + " · Base", 64, 572);
+  x.fillStyle = "#e6f4ff"; x.font = "700 32px 'JetBrains Mono', monospace";
+  x.fillText("every commit is a ", 64, 638);
+  const w2 = x.measureText("every commit is a ").width;
+  x.fillStyle = "#4ade80"; x.fillText("buy", 64 + w2, 638);
+  const w3 = x.measureText("buy").width;
+  x.fillStyle = "#e6f4ff"; x.fillText(" or a ", 64 + w2 + w3, 638);
+  const w4 = x.measureText(" or a ").width;
+  x.fillStyle = "#fb7185"; x.fillText("sell", 64 + w2 + w3 + w4, 638);
+  return cv;
+}
+async function shareCard(i){
+  const c = RENDERED[i]; if (!c) return;
+  try { await document.fonts.ready; } catch(e){}
+  const cv = drawCard(c);
+  const [, tlabel] = tier(c.usd);
+  CARD_CAPTION = "🐋 " + fmtUSD(c.usd) + " " + c.kind + " on $" + c.symbol + " (" + tlabel + ")\nwhale " + short(c.author) + " · Base\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=card&token=" + c.token;
+  CARD_NAME = "gitwhale-" + String(c.symbol).toLowerCase().replace(/[^a-z0-9]+/g, "") + "-" + c.kind + ".png";
+  cv.toBlob(b => {
+    CARD_BLOB = b;
+    $("card-img").src = URL.createObjectURL(b);
+    $("card-caption").textContent = CARD_CAPTION;
+    $("card-modal").classList.add("open");
+  }, "image/png");
+}
+function closeCard(){ $("card-modal").classList.remove("open"); }
+function downloadCard(){
+  if (!CARD_BLOB) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(CARD_BLOB); a.download = CARD_NAME; a.click();
+}
+async function shareNative(){
+  if (!CARD_BLOB) return;
+  const file = new File([CARD_BLOB], CARD_NAME, {type: "image/png"});
+  if (navigator.canShare && navigator.canShare({files: [file]})) {
+    try { await navigator.share({files: [file], text: CARD_CAPTION}); return; } catch(e){ if (e && e.name === "AbortError") return; }
+  }
+  downloadCard(); copyCaption(null);
+}
+async function copyCaption(btn){
+  try { await navigator.clipboard.writeText(CARD_CAPTION); if (btn) { const t = btn.textContent; btn.textContent = "✓ copied"; setTimeout(() => btn.textContent = t, 1600); } } catch(e){}
+}
+
 refresh();
 setInterval(refresh, 15000);
 </script>
