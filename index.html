@@ -505,7 +505,7 @@ function renderTrending(){
     top.map(([addr,t],i) => {
       const tok = TOKENS.find(x => x.contract === addr);
       const net = t.buy - t.sell;
-      return `<div class="row"><span>#${i+1} ${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits · ${t.whales.size} whales</span><b style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net</b></div>`;
+      return `<div class="row"><span>#${i+1} ${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits · ${t.whales.size} whales</span><b style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net buy</b></div>`;
     }).join("") + `</div>`;
 }
 let VIEW = "feed";
@@ -546,7 +546,7 @@ function renderLeaderboard(){
     top.map(([addr,a],i) => {
       const net = a.buy - a.sell;
       const wash = (washCount[addr] || 0) >= 3;
-      return `<div class="row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1} <a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ' <span style="color:#fbbf24" title="repeated buy/sell round-trips within 10 minutes">⚠️ wash pattern</span>' : ""} · ${a.n} commits · ${a.tokens.size} tokens · biggest ${fmtUSD(a.big)}</span><span><b>${fmtUSD(a.buy + a.sell)}</b> <span style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net</span></span></div>`;
+      return `<div class="row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1} <a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ' <span style="color:#fbbf24" title="repeated buy/sell round-trips within 10 minutes">⚠️ wash pattern</span>' : ""} · ${a.n} commits · ${a.tokens.size} tokens · biggest ${fmtUSD(a.big)}</span><span><b>${fmtUSD(a.buy + a.sell)}</b> <span style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net buy</span></span></div>`;
     }).join("") + `</div>`;
 }
 function priceChart(rows){
