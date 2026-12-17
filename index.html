@@ -165,10 +165,10 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 .lb-head,.lb-row{display:grid;grid-template-columns:34px 150px 90px 80px 110px 90px 120px;gap:14px;align-items:center;padding:5px 0}
 .lb-head{color:var(--muted2);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);margin-bottom:4px}
 .lb-row{color:var(--muted)} .lb-row b{color:var(--text)} .lb-num{text-align:right;white-space:nowrap}
-.tr-head,.tr-row{display:grid;grid-template-columns:34px 1fr 110px 110px;gap:8px;align-items:center;padding:4px 0}
+.tr-head,.tr-row{display:grid;grid-template-columns:34px minmax(140px,1fr) 90px 80px 120px;gap:14px;align-items:center;padding:5px 0}
 .tr-head{color:var(--muted2);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);margin-bottom:4px}
 .tr-row{color:var(--muted)} .tr-row b{color:var(--text)} .tr-num{text-align:right;white-space:nowrap}
-@media (max-width:720px){.lb-head,.lb-row{grid-template-columns:28px 1fr 76px 104px;gap:8px}.lb-hide{display:none}.tr-head,.tr-row{grid-template-columns:28px 1fr 84px 96px}}
+@media (max-width:720px){.lb-head,.lb-row{grid-template-columns:28px 1fr 76px 104px;gap:8px}.lb-hide{display:none}.tr-head,.tr-row{grid-template-columns:28px 1fr 56px 56px 96px;gap:8px}}
 </style>
 </head>
 <body>
@@ -508,11 +508,11 @@ function renderTrending(){
   const top = Object.entries(byTok).filter(([,t]) => t.buy > 0)
     .sort((a,b) => (b[1].buy - b[1].sell) - (a[1].buy - a[1].sell)).slice(0, 5);
   if (!top.length) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="card"><h3>🔥 trending whale inflow · last 1h · ${SRC}</h3><div class="tr-head"><span>#</span><span>token</span><span class="tr-num">commits · whales</span><span class="tr-num">net buy</span></div>` +
+  el.innerHTML = `<div class="card"><h3>🔥 trending whale inflow · last 1h · ${SRC}</h3><div class="tr-head"><span>#</span><span>token</span><span class="tr-num">commits</span><span class="tr-num">whales</span><span class="tr-num">net buy</span></div>` +
     top.map(([addr,t],i) => {
       const tok = TOKENS.find(x => x.contract === addr);
       const net = t.buy - t.sell;
-      return `<div class="tr-row"><span>#${i+1}</span><span>${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a></span><span class="tr-num">${t.n} · ${t.whales.size}</span><b class="tr-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</b></div>`;
+      return `<div class="tr-row"><span>#${i+1}</span><span>${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a></span><span class="tr-num">${t.n}</span><span class="tr-num">${t.whales.size}</span><b class="tr-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</b></div>`;
     }).join("") + `</div>`;
 }
 let VIEW = "feed";
