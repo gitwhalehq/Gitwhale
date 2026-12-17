@@ -562,8 +562,17 @@ function renderLeaderboard(){
     top.map(([addr,a],i) => {
       const net = a.buy - a.sell;
       const wash = (washCount[addr] || 0) >= 3;
-      return `<div class="lb-row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1}</span><span><a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ' <span style="color:#fbbf24" title="repeated buy/sell round-trips within 10 minutes">⚠️</span>' : ""}</span><span class="lb-hide lb-ctr">${a.n}</span><span class="lb-hide lb-ctr">${a.tokens.size}</span><span class="lb-hide lb-num">${fmtUSD(a.big)}</span><b class="lb-num">${fmtUSD(a.buy + a.sell)}</b><span class="lb-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</span></div>`;
+      return `<div class="lb-row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1}</span><span><a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ` <button class="washbtn" onclick="event.preventDefault();washInfo(this,'${addr}')" title="why flagged?" style="background:none;border:none;cursor:pointer;font-size:13px;padding:0">⚠️</button>` : ""}</span><span class="lb-hide lb-ctr">${a.n}</span><span class="lb-hide lb-ctr">${a.tokens.size}</span><span class="lb-hide lb-num">${fmtUSD(a.big)}</span><b class="lb-num">${fmtUSD(a.buy + a.sell)}</b><span class="lb-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</span></div>`;
     }).join("") + `</div>`;
+}
+function washInfo(btn, addr){
+  const old = document.getElementById("wash-pop");
+  if (old) { const same = old.dataset.addr === addr; old.remove(); if (same) return; }
+  const pop = document.createElement("div");
+  pop.id = "wash-pop"; pop.dataset.addr = addr;
+  pop.style.cssText = "background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);border-radius:10px;padding:9px 12px;margin:6px 0;font-size:12px;line-height:1.55;color:var(--text)";
+  pop.innerHTML = "⚠️ <b>wash pattern</b> — this wallet repeatedly buys and sells the same token for similar amounts within 10 minutes. That inflates volume without real demand, so its numbers are dimmed. <a href=\"?ref=wallet&wallet=" + addr + "\" onclick=\"event.preventDefault();toggleWallet('" + addr + "')\">open wallet →</a>";
+  btn.closest(".lb-row").after(pop);
 }
 function priceChart(rows){
   const pts = rows.filter(c => c.tokenAmt > 0 && c.usd > 0).map(c => ({ts: c.ts, p: c.usd / c.tokenAmt, kind: c.kind})).sort((a,b) => a.ts - b.ts);
