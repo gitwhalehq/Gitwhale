@@ -49,16 +49,16 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .nav-links{display:flex;gap:6px;align-items:center;font-size:13.5px;font-weight:600}
 .nav-links a{color:var(--muted);padding:9px 12px;border-radius:999px}
 .nav-links a:hover{color:#fff;background:rgba(125,211,252,.08);text-decoration:none}
-.hero{padding:40px 0 8px;text-align:left}
+.hero{padding:18px 0 2px;text-align:left}
 .hero h1{font-family:var(--mono);font-size:clamp(26px,4.6vw,42px);line-height:1.12;letter-spacing:-.03em;margin:0 0 10px;font-weight:700}
 .hero h1 .dim{color:var(--muted2)}
 .hero h1 .buy{color:var(--green)} .hero h1 .sell{color:var(--red)}
-.hero h1.brand{font-size:clamp(46px,8.5vw,76px);letter-spacing:-.04em}
+.hero h1.brand{font-size:clamp(32px,5vw,44px);letter-spacing:-.04em;margin:0 0 2px}
 .hero h1.brand em{font-style:normal;color:#60a5fa}
-.tagline{font-family:var(--mono);font-size:clamp(17px,2.6vw,24px);font-weight:700;margin:0 0 10px}
+.tagline{font-family:var(--mono);font-size:clamp(14px,2vw,17px);font-weight:700;margin:0 0 4px}
 .tagline .buy{color:var(--green)} .tagline .sell{color:var(--red)}
-.hero p{color:var(--muted);font-size:15.5px;line-height:1.55;margin:0;max-width:640px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:24px 0 18px}
+.hero p{color:var(--muted);font-size:13px;line-height:1.45;margin:0;max-width:760px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 6px}
 .stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px 15px}
 .stat .k{font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2)}
 .stat .v{font-family:var(--mono);font-size:20px;font-weight:700;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -100,8 +100,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .src{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:999px;padding:1px 7px;vertical-align:1px}
 .src.bankr{color:#f5c542;border-color:rgba(245,197,66,.45)}
 .src.clanker{color:#7dd3fc;border-color:rgba(125,211,252,.45)}
-.tabs{display:flex;gap:8px;margin:4px 0 14px}
-.tab{flex:1;font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.04em;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:12px;padding:12px;cursor:pointer}
+.tabs{display:flex;gap:6px;margin:0 0 0 auto}
+.tab{font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:.04em;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:99px;padding:7px 14px;cursor:pointer}
 .tab.on{color:var(--text);border-color:#7dd3fc;background:var(--panel2)}
 .tab[data-src="bankr"].on{border-color:#f5c542}
 .chip{font-family:var(--mono);font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:999px;padding:8px 13px;cursor:pointer;min-height:38px}
@@ -178,13 +178,8 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
   <section class="hero">
     <h1 class="brand">Git<em>Whale</em></h1>
     <div class="tagline">every commit is a <span class="buy">buy</span> or a <span class="sell">sell</span>.</div>
-    <p>Whale-sized trades on the most-traded Clanker and Bankr tokens on Base, written the way they deserve: as history. If a whale moves, it gets committed here — hash, author, timestamp and all.</p>
+    <p>Whale trades on Clanker & Bankr tokens on Base, committed to history — hash, author, timestamp and all.</p>
   </section>
-
-  <div class="tabs">
-    <button class="tab on" data-src="clanker">Clanker</button>
-    <button class="tab" data-src="bankr">Bankr</button>
-  </div>
 
   <section class="stats">
     <div class="stat"><div class="k">Whale commits</div><div class="v" id="st-count">—</div></div>
@@ -197,6 +192,10 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     <button class="viewtab on" data-view="feed">🐋 Live Feed</button>
     <button class="viewtab" data-view="trending">🔥 Trending</button>
     <button class="viewtab" data-view="whales">🏆 Whales</button>
+    <div class="tabs">
+      <button class="tab on" data-src="clanker">Clanker</button>
+      <button class="tab" data-src="bankr">Bankr</button>
+    </div>
   </div>
   <div id="leviathan"></div>
   <section class="board view-hidden" id="whale-board" data-viewpane="whales"></section>
