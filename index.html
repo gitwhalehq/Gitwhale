@@ -516,12 +516,20 @@ function renderTrending(){
     }).join("") + `</div>`;
 }
 let VIEW = "feed";
-function setView(v){
+function setView(v, push = true){
+  if (!["feed","trending","whales"].includes(v)) v = "feed";
   VIEW = v;
   document.querySelectorAll(".viewtab").forEach(x => x.classList.toggle("on", x.dataset.view === v));
   document.querySelectorAll("[data-viewpane]").forEach(el => el.classList.toggle("view-hidden", el.dataset.viewpane !== v));
+  try { localStorage.setItem("gw-view", v); } catch(e){}
+  if (push) {
+    const u = new URL(location.href);
+    if (v === "feed") u.searchParams.delete("view"); else u.searchParams.set("view", v);
+    history.replaceState(null, "", u);
+  }
 }
 document.querySelectorAll(".viewtab").forEach(x => x.onclick = () => setView(x.dataset.view));
+setView(new URLSearchParams(location.search).get("view") || (() => { try { return localStorage.getItem("gw-view"); } catch(e){ return null; } })() || "feed", false);
 function renderLeaderboard(){
   const el = $("whale-leaderboard");
   const since = Date.now() - 7 * 86400000;
