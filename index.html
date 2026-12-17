@@ -197,6 +197,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
   <section class="tokens" id="tokens-panel"></section>
 
   <section id="token-detail"></section>
+  <section id="wallet-detail"></section>
   <div class="controls">
     <button class="chip size on" data-min="10">$10+</button>
     <button class="chip size" data-min="500">$500+</button>
@@ -250,10 +251,11 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 <script>
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
 let COMMITS = [];
-let TOKENS = [], TOKEN_FILTER = null;
+let TOKENS = [], TOKEN_FILTER = null, WALLET_FILTER = null;
 let MIN = 10, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
 let DEEP_TOKEN = new URLSearchParams(location.search).get("token");
 let DEEP_TX = (new URLSearchParams(location.search).get("tx") || "").toLowerCase() || null;
+let DEEP_WALLET = (new URLSearchParams(location.search).get("wallet") || "").toLowerCase() || null;
 let DEEP_TX_SCROLLS = 0;
 
 const $ = id => document.getElementById(id);
@@ -306,6 +308,7 @@ function renderTokens(){
 }
 function toggleToken(addr){
   TOKEN_FILTER = TOKEN_FILTER === addr ? null : addr;
+  if (TOKEN_FILTER) WALLET_FILTER = null;
   const u = new URL(location.href);
   if (TOKEN_FILTER) u.searchParams.set("token", TOKEN_FILTER); else u.searchParams.delete("token");
   history.replaceState(null, "", u);
@@ -374,6 +377,7 @@ async function refresh(){
       }
       DEEP_TOKEN = null;
     }
+    if (DEEP_WALLET) { WALLET_FILTER = DEEP_WALLET; TOKEN_FILTER = null; deepApplied = true; DEEP_WALLET = null; }
     if (TOKEN_FILTER && !TOKENS.some(t => t.contract === TOKEN_FILTER) && !COMMITS.some(c => c.token === TOKEN_FILTER)) TOKEN_FILTER = null;
     renderTokens();
     $("st-tokens").innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).length + " <small>tokens</small>";
@@ -392,7 +396,7 @@ async function refresh(){
 }
 
 function render(){
-  const rows = COMMITS.filter(c => (c.source || "clanker") === SRC && (!QUERY || c.symbol.toLowerCase().includes(QUERY)) && c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER));
+  const rows = COMMITS.filter(c => (c.source || "clanker") === SRC && (!QUERY || c.symbol.toLowerCase().includes(QUERY)) && c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER) && (!WALLET_FILTER || c.author.toLowerCase() === WALLET_FILTER));
   const vol = rows.reduce((s,c) => s + c.usd, 0);
   const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   $("st-count").textContent = rows.length;
@@ -408,7 +412,7 @@ function render(){
   const sellVol = srcRows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
   const tot = buyVol + sellVol || 1;
   $("whale-board").innerHTML = `
-    <div class="card"><h3>🐋 top whales · ${SRC}</h3>${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="https://basescan.org/address/${a}" target="_blank" rel="noopener"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}</div>
+    <div class="card"><h3>🐋 top whales · ${SRC}</h3>${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="?ref=wallet&wallet=${a}" onclick="event.preventDefault();toggleWallet('${a}')"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}</div>
     <div class="card"><h3>buy vs sell pressure</h3>
       <div class="row"><span>buys</span><b>${fmtUSD(buyVol)} (${Math.round(buyVol/tot*100)}%)</b></div>
       <div class="row"><span>sells</span><b>${fmtUSD(sellVol)} (${Math.round(sellVol/tot*100)}%)</b></div>
@@ -416,6 +420,7 @@ function render(){
     </div>
     <div class="card"><h3>whale volume · last 12h (UTC)</h3><div style="display:flex;align-items:flex-end;gap:3px;height:64px">${hourlyBars(srcRows)}</div></div>`;
   renderDetail();
+  renderWallet();
   if (SOUND && LAST_COUNT && rows.length > LAST_COUNT) beep();
   LAST_COUNT = rows.length;
   if (!rows.length){
@@ -439,7 +444,7 @@ function render(){
     return `<div class="commit ${tcls}${DEEP_TX && c.hash.toLowerCase() === DEEP_TX ? " hl" : ""}" data-hash="${c.hash.toLowerCase()}">
       <div><span class="c-hash">commit <a href="https://basescan.org/tx/${c.hash}" target="_blank" rel="noopener">${c.hash.slice(0,16)}…</a></span>
       <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
-      <div class="c-meta">Author: <b>${short(c.author)}</b> &lt;whale@base&gt;</div>
+      <div class="c-meta">Author: <a href="?ref=wallet&wallet=${c.author}" onclick="event.preventDefault();toggleWallet('${c.author}')"><b>${short(c.author)}</b></a> &lt;whale@base&gt;</div>
       <div class="c-meta">Date:&nbsp;&nbsp; ${dateStr}</div>
       <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base\nwhale: " + c.author + "\ntx: basescan.org/tx/" + c.hash + "\ntracked by @gitwhale · gitwhalehq.github.io/Gitwhale")}">𝕏 share</a> <button class="cardbtn" onclick="shareCard(${i})">🖼 card</button></div>
     </div>`;
@@ -466,6 +471,75 @@ function hourlyBars(rows){
   for (const c of rows) { const h = Math.floor((now - c.ts) / 3600000); if (h >= 0 && h < 12) buckets[11 - h] += c.usd; }
   const max = Math.max(...buckets, 1);
   return buckets.map((v,i) => `<div title="${fmtUSD(v)}" style="flex:1;background:${v ? "#38bdf8" : "var(--line)"};height:${Math.max(4, Math.round(v/max*100))}%;border-radius:3px 3px 0 0"></div>`).join("");
+}
+function toggleWallet(addr){
+  const a = (addr || "").toLowerCase();
+  WALLET_FILTER = WALLET_FILTER === a ? null : a;
+  if (WALLET_FILTER) TOKEN_FILTER = null;
+  const u = new URL(location.href);
+  if (WALLET_FILTER) { u.searchParams.set("wallet", WALLET_FILTER); u.searchParams.delete("token"); }
+  else u.searchParams.delete("wallet");
+  history.replaceState(null, "", u);
+  renderTokens(); render();
+  if (WALLET_FILTER) $("wallet-detail").scrollIntoView({block:"start"});
+}
+async function copyWalletLink(btn){
+  const link = "https://gitwhalehq.github.io/Gitwhale?ref=wallet&wallet=" + WALLET_FILTER;
+  try { await navigator.clipboard.writeText(link); const t = btn.textContent; btn.textContent = "✓ link copied"; setTimeout(() => btn.textContent = t, 1600); } catch(e){}
+}
+function renderWallet(){
+  const el = $("wallet-detail");
+  if (!WALLET_FILTER) { el.innerHTML = ""; return; }
+  const rows = COMMITS.filter(c => c.author.toLowerCase() === WALLET_FILTER);
+  const buy = rows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
+  const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
+  const tot = buy + sell || 1;
+  const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const byToken = {};
+  for (const c of rows) { const t = byToken[c.token] ||= { symbol: c.symbol, buy: 0, sell: 0, n: 0 }; t[c.kind] += c.usd; t.n++; }
+  const favs = Object.entries(byToken).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
+  const [, bigTier] = big ? tier(big.usd) : ["", "—"];
+  el.innerHTML = `<div class="tokpage">
+    <div class="tokpage-head">
+      <div>
+        <div class="tokpage-sym">🐋 ${short(WALLET_FILTER)}</div>
+        <div class="tokpage-name">whale wallet · Base · <a href="https://basescan.org/address/${WALLET_FILTER}" target="_blank" rel="noopener">view on Basescan ↗</a></div>
+      </div>
+      <div class="tokpage-price">
+        <div class="p">${fmtUSD(buy + sell)}</div>
+        <div class="c ${buy >= sell ? "up" : "dn"}">whale volume tracked</div>
+      </div>
+    </div>
+    <div class="tokpage-grid">
+      <div class="stat"><div class="k">Whale commits</div><div class="v">${rows.length}</div></div>
+      <div class="stat"><div class="k">Tokens traded</div><div class="v">${favs.length ? Object.keys(byToken).length : 0}</div></div>
+      <div class="stat"><div class="k">Biggest commit</div><div class="v">${big ? fmtUSD(big.usd) + " <small>$" + big.symbol + " " + big.kind + "</small>" : "—"}</div></div>
+      <div class="stat"><div class="k">Top tier</div><div class="v">${bigTier}</div></div>
+      <div class="stat"><div class="k">Whale buys</div><div class="v" style="color:var(--green)">${fmtUSD(buy)}</div></div>
+      <div class="stat"><div class="k">Whale sells</div><div class="v" style="color:var(--red)">${fmtUSD(sell)}</div></div>
+      <div class="stat"><div class="k">Net flow</div><div class="v" style="color:${buy - sell >= 0 ? "var(--green)" : "var(--red)"}">${buy - sell >= 0 ? "+" : "−"}${fmtUSD(Math.abs(buy - sell))}</div></div>
+      <div class="stat"><div class="k">Last commit</div><div class="v">${rows.length ? ago(Math.max(...rows.map(c => c.ts))) : "—"}</div></div>
+    </div>
+    <div class="tokpage-cols">
+      <div class="card"><h3>buy vs sell pressure</h3>
+        <div class="row"><span>buys</span><b>${fmtUSD(buy)} (${Math.round(buy/tot*100)}%)</b></div>
+        <div class="row"><span>sells</span><b>${fmtUSD(sell)} (${Math.round(sell/tot*100)}%)</b></div>
+        <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buy/tot*100)}%;background:#4ade80"></div></div>
+        <h3 style="margin-top:14px">whale volume · last 12h (UTC)</h3>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:56px">${hourlyBars(rows)}</div>
+      </div>
+      <div class="card"><h3>🪙 favorite tokens</h3>
+        ${favs.map(([addr,t],i) => `<div class="row"><span>#${i+1} <a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits</span><b>${fmtUSD(t.buy + t.sell)}</b></div>`).join("") || '<div class="row">no commits in the live feed yet</div>'}
+      </div>
+    </div>
+    <div class="tokpage-actions">
+      <button class="chip" onclick="copyWalletLink(this)">⧉ copy wallet page link</button>
+      <a class="chip" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://basescan.org/address/${WALLET_FILTER}">↗ Basescan</a>
+      <a class="chip" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 whale " + short(WALLET_FILTER) + " on Base — " + rows.length + " commits, buys " + fmtUSD(buy) + " vs sells " + fmtUSD(sell) + "\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=wallet&wallet=" + WALLET_FILTER)}">𝕏 share wallet page</a>
+      <button class="chip" onclick="toggleWallet('${WALLET_FILTER}')">✕ close</button>
+    </div>
+    <div style="color:var(--muted2);font-size:11px;margin-top:10px;font-family:var(--mono)">whale commits by ${short(WALLET_FILTER)} below · every commit is a buy or a sell</div>
+  </div>`;
 }
 async function copyTokenLink(btn){
   const link = "https://gitwhalehq.github.io/Gitwhale?ref=token&token=" + TOKEN_FILTER;
@@ -515,7 +589,7 @@ function renderDetail(){
         <div style="display:flex;align-items:flex-end;gap:3px;height:56px">${hourlyBars(rows)}</div>
       </div>
       <div class="card"><h3>🐋 top whales · $${tok.symbol}</h3>
-        ${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="https://basescan.org/address/${a}" target="_blank" rel="noopener"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}
+        ${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="?ref=wallet&wallet=${a}" onclick="event.preventDefault();toggleWallet('${a}')"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}
       </div>
     </div>
     <div class="tokpage-actions">
