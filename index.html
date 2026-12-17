@@ -194,6 +194,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 
   <div id="leviathan"></div>
   <section class="board" id="whale-board"></section>
+  <section class="board" id="trending-board" style="grid-template-columns:1fr"></section>
   <div class="searchrow"><input id="search" type="search" placeholder="search token symbol…" autocomplete="off"><button class="chip" id="sound">🔇 sonar</button></div>
   <div class="tokens-hint" id="tokens-hint">tokens on sonar — tap one to filter its whale trades</div>
   <section class="tokens" id="tokens-panel"></section>
@@ -427,6 +428,7 @@ function render(){
       <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buyVol/tot*100)}%;background:#4ade80"></div></div>
     </div>
     <div class="card"><h3>whale volume · last 12h (UTC)</h3><div style="display:flex;align-items:flex-end;gap:3px;height:64px">${hourlyBars(srcRows)}</div></div>`;
+  renderTrending();
   renderDetail();
   renderWallet();
   if (SOUND && LAST_COUNT && rows.length > LAST_COUNT) beep();
@@ -479,6 +481,25 @@ function hourlyBars(rows){
   for (const c of rows) { const h = Math.floor((now - c.ts) / 3600000); if (h >= 0 && h < 12) buckets[11 - h] += c.usd; }
   const max = Math.max(...buckets, 1);
   return buckets.map((v,i) => `<div title="${fmtUSD(v)}" style="flex:1;background:${v ? "#38bdf8" : "var(--line)"};height:${Math.max(4, Math.round(v/max*100))}%;border-radius:3px 3px 0 0"></div>`).join("");
+}
+function renderTrending(){
+  const el = $("trending-board");
+  const since = Date.now() - 3600000;
+  const byTok = {};
+  for (const c of COMMITS) {
+    if (c.ts < since || (c.source || "clanker") !== SRC) continue;
+    const t = byTok[c.token] ||= { symbol: c.symbol, buy: 0, sell: 0, n: 0, whales: new Set() };
+    t[c.kind] += c.usd; t.n++; t.whales.add(c.author);
+  }
+  const top = Object.entries(byTok).filter(([,t]) => t.buy > 0)
+    .sort((a,b) => (b[1].buy - b[1].sell) - (a[1].buy - a[1].sell)).slice(0, 5);
+  if (!top.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="card"><h3>🔥 trending whale inflow · last 1h · ${SRC}</h3>` +
+    top.map(([addr,t],i) => {
+      const tok = TOKENS.find(x => x.contract === addr);
+      const net = t.buy - t.sell;
+      return `<div class="row"><span>#${i+1} ${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits · ${t.whales.size} whales</span><b style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net</b></div>`;
+    }).join("") + `</div>`;
 }
 function priceChart(rows){
   const pts = rows.filter(c => c.tokenAmt > 0 && c.usd > 0).map(c => ({ts: c.ts, p: c.usd / c.tokenAmt, kind: c.kind})).sort((a,b) => a.ts - b.ts);
