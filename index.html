@@ -286,7 +286,7 @@ function ago(ts){
   if (s < 86400) return Math.floor(s/3600) + " hours ago";
   return Math.floor(s/86400) + " days ago";
 }
-function tier(usd){ return usd >= 10000 ? ["mega","LEVIATHAN"] : usd >= 2500 ? ["big","BIG WHALE"] : usd >= 100 ? ["whale","WHALE"] : usd >= 50 ? ["shark","SHARK"] : usd >= 25 ? ["dolphin","DOLPHIN"] : ["fish","FISH"]; }
+function tier(usd){ return usd >= 10000 ? ["mega","MEGA WHALE"] : usd >= 2500 ? ["big","BIG WHALE"] : usd >= 100 ? ["whale","WHALE"] : usd >= 50 ? ["shark","SHARK"] : usd >= 25 ? ["dolphin","DOLPHIN"] : ["fish","FISH"]; }
 
 async function getJSON(url){
   const r = await fetch(url, {headers:{"accept":"application/json"}});
@@ -428,7 +428,7 @@ function render(){
   $("st-big").innerHTML = [1,12,24].map(h => { const b = bigOf(h); return `<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--muted2)">${h}h</span><span>${b ? fmtUSD(b.usd) + " <small>$" + b.symbol + "</small>" : "—"}</span></div>`; }).join("");
   const srcRows = COMMITS.filter(c => (c.source || "clanker") === SRC);
   const lev = srcRows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
-  $("leviathan").innerHTML = lev && lev.usd >= 5000 ? `<div class="levi">🚨 <b>LEVIATHAN SPOTTED</b> — ${fmtUSD(lev.usd)} ${lev.kind} $${lev.symbol} · ${ago(lev.ts)}</div>` : "";
+  $("leviathan").innerHTML = lev && lev.usd >= 5000 ? `<div class="levi">🚨 <b>MEGA WHALE SPOTTED</b> — ${fmtUSD(lev.usd)} ${lev.kind} $${lev.symbol} · ${ago(lev.ts)}</div>` : "";
   const byAuthor = {};
   for (const c of srcRows) { const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0 }; a[c.kind] += c.usd; a.n++; }
   const topWhales = Object.entries(byAuthor).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
