@@ -141,23 +141,23 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 @keyframes sonar{0%{opacity:.25;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}100%{opacity:.25;transform:scale(.92)}}
 footer{padding:30px 0 44px;color:var(--muted2);font-size:13px;line-height:1.7}
 footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between;border-top:1px solid var(--line);padding-top:18px}
-.tokpage{background:linear-gradient(180deg,rgba(56,189,248,.08),var(--panel));border:1px solid rgba(125,211,252,.3);border-radius:18px;padding:18px;margin:0 0 14px}
+.tokpage{background:linear-gradient(180deg,rgba(56,189,248,.08),var(--panel));border:1px solid rgba(125,211,252,.3);border-radius:16px;padding:14px 16px;margin:0 0 12px}
 .tokpage-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
-.tokpage-sym{font-family:var(--mono);font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1}
-.tokpage-name{color:var(--muted);font-size:13.5px;margin-top:5px}
+.tokpage-sym{font-family:var(--mono);font-size:clamp(21px,3.4vw,28px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.tokpage-name{color:var(--muted);font-size:12.5px;margin-top:4px}
 .tokpage-price{font-family:var(--mono);text-align:right}
-.tokpage-price .p{font-size:20px;font-weight:700}
+.tokpage-price .p{font-size:17px;font-weight:700}
 .tokpage-price .c{font-size:13px;font-weight:700}
 .tokpage-price .c.up{color:var(--green)} .tokpage-price .c.dn{color:var(--red)}
-.tokpage-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
-.tokpage-grid .stat{padding:11px 13px}
-.tokpage-grid .stat .v{font-size:16.5px}
-.tokpage-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tokpage-cols .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-family:var(--mono);font-size:12.5px}
+.tokpage-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.tokpage-grid .stat{padding:8px 11px;border-radius:11px}
+.tokpage-grid .stat .v{font-size:15px;margin-top:2px}
+.tokpage-cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tokpage-cols .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:var(--mono);font-size:12px}
 .tokpage-cols h3{margin:0 0 8px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted2)}
 .tokpage-cols .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--muted)}
 .tokpage-cols .row b{color:var(--text)}
-.tokpage-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tokpage-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
 @media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.term-body{font-size:12.3px}.c-msg{padding-left:8px}.tokpage-grid{grid-template-columns:repeat(2,1fr)}.tokpage-cols{grid-template-columns:1fr}.tokpage-price{text-align:left}}
 </style>
 </head>
@@ -532,7 +532,7 @@ function renderWallet(){
         <div class="row"><span>sells</span><b>${fmtUSD(sell)} (${Math.round(sell/tot*100)}%)</b></div>
         <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buy/tot*100)}%;background:#4ade80"></div></div>
         <h3 style="margin-top:14px">whale volume · last 12h (UTC)</h3>
-        <div style="display:flex;align-items:flex-end;gap:3px;height:56px">${hourlyBars(rows)}</div>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:38px">${hourlyBars(rows)}</div>
       </div>
       <div class="card"><h3>🪙 favorite tokens</h3>
         ${favs.map(([addr,t],i) => `<div class="row"><span>#${i+1} <a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits</span><b>${fmtUSD(t.buy + t.sell)}</b></div>`).join("") || '<div class="row">no commits in the live feed yet</div>'}
@@ -592,7 +592,7 @@ function renderDetail(){
         <div class="row"><span>sells</span><b>${fmtUSD(sell)} (${Math.round(sell/tot*100)}%)</b></div>
         <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buy/tot*100)}%;background:#4ade80"></div></div>
         <h3 style="margin-top:14px">whale volume · last 12h (UTC)</h3>
-        <div style="display:flex;align-items:flex-end;gap:3px;height:56px">${hourlyBars(rows)}</div>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:38px">${hourlyBars(rows)}</div>
       </div>
       <div class="card"><h3>🐋 top whales · $${tok.symbol}</h3>
         ${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="?ref=wallet&wallet=${a}" onclick="event.preventDefault();toggleWallet('${a}')"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}
