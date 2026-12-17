@@ -192,7 +192,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
   <section class="stats">
     <div class="stat"><div class="k">Whale commits</div><div class="v" id="st-count">—</div></div>
     <div class="stat"><div class="k">Whale volume tracked</div><div class="v" id="st-vol">—</div></div>
-    <div class="stat"><div class="k">Biggest single trade</div><div class="v" id="st-big">—</div></div>
+    <div class="stat"><div class="k">Biggest trade · 1h</div><div class="v" id="st-big">—</div></div>
     <div class="stat"><div class="k">Tokens on sonar</div><div class="v" id="st-tokens">—</div></div>
   </section>
 
@@ -421,7 +421,7 @@ async function refresh(){
 function render(){
   const rows = COMMITS.filter(c => (c.source || "clanker") === SRC && (!QUERY || c.symbol.toLowerCase().includes(QUERY)) && c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER) && (!WALLET_FILTER || c.author.toLowerCase() === WALLET_FILTER));
   const vol = rows.reduce((s,c) => s + c.usd, 0);
-  const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const big = rows.filter(c => c.ts >= Date.now() - 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   $("st-count").textContent = rows.length;
   $("st-vol").textContent = fmtUSD(vol);
   $("st-big").innerHTML = big ? fmtUSD(big.usd) + " <small>$" + big.symbol + "</small>" : "—";
@@ -609,7 +609,7 @@ function renderWallet(){
   const buy = rows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
   const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
   const tot = buy + sell || 1;
-  const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const big = rows.filter(c => c.ts >= Date.now() - 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   const byToken = {};
   for (const c of rows) { const t = byToken[c.token] ||= { symbol: c.symbol, buy: 0, sell: 0, n: 0 }; t[c.kind] += c.usd; t.n++; }
   const favs = Object.entries(byToken).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
@@ -669,7 +669,7 @@ function renderDetail(){
   const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
   const tot = buy + sell || 1;
   const whales = new Set(rows.map(c => c.author)).size;
-  const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const big = rows.filter(c => c.ts >= Date.now() - 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   const chg = tok.change24h || 0;
   const byAuthor = {};
   for (const c of rows) { const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0 }; a[c.kind] += c.usd; a.n++; }
