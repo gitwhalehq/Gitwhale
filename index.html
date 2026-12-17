@@ -421,10 +421,11 @@ async function refresh(){
 function render(){
   const rows = COMMITS.filter(c => (c.source || "clanker") === SRC && (!QUERY || c.symbol.toLowerCase().includes(QUERY)) && c.usd >= MIN && (SIDE === "all" || c.kind === SIDE) && (!TOKEN_FILTER || c.token === TOKEN_FILTER) && (!WALLET_FILTER || c.author.toLowerCase() === WALLET_FILTER));
   const vol = rows.reduce((s,c) => s + c.usd, 0);
-  const big = rows.filter(c => c.ts >= Date.now() - BIGWIN * 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const bigOf = h => rows.filter(c => c.ts >= Date.now() - h * 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const big = bigOf(24);
   $("st-count").textContent = rows.length;
   $("st-vol").textContent = fmtUSD(vol);
-  $("st-big").innerHTML = big ? fmtUSD(big.usd) + " <small>$" + big.symbol + "</small>" : "—";
+  $("st-big").innerHTML = [1,12,24].map(h => { const b = bigOf(h); return `<span style="color:var(--muted2)">${h}h</span> ${b ? fmtUSD(b.usd) + " <small>$" + b.symbol + "</small>" : "—"}`; }).join(" · ");
   const srcRows = COMMITS.filter(c => (c.source || "clanker") === SRC);
   const lev = srcRows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   $("leviathan").innerHTML = lev && lev.usd >= 5000 ? `<div class="levi">🚨 <b>LEVIATHAN SPOTTED</b> — ${fmtUSD(lev.usd)} ${lev.kind} $${lev.symbol} · ${ago(lev.ts)}</div>` : "";
@@ -611,7 +612,8 @@ function renderWallet(){
   const buy = rows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
   const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
   const tot = buy + sell || 1;
-  const big = rows.filter(c => c.ts >= Date.now() - BIGWIN * 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const bigOf = h => rows.filter(c => c.ts >= Date.now() - h * 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const big = bigOf(24);
   const byToken = {};
   for (const c of rows) { const t = byToken[c.token] ||= { symbol: c.symbol, buy: 0, sell: 0, n: 0 }; t[c.kind] += c.usd; t.n++; }
   const favs = Object.entries(byToken).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
@@ -671,7 +673,8 @@ function renderDetail(){
   const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
   const tot = buy + sell || 1;
   const whales = new Set(rows.map(c => c.author)).size;
-  const big = rows.filter(c => c.ts >= Date.now() - BIGWIN * 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const bigOf = h => rows.filter(c => c.ts >= Date.now() - h * 3600000).reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const big = bigOf(24);
   const chg = tok.change24h || 0;
   const byAuthor = {};
   for (const c of rows) { const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0 }; a[c.kind] += c.usd; a.n++; }
