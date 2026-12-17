@@ -141,7 +141,24 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 @keyframes sonar{0%{opacity:.25;transform:scale(.92)}50%{opacity:1;transform:scale(1.05)}100%{opacity:.25;transform:scale(.92)}}
 footer{padding:30px 0 44px;color:var(--muted2);font-size:13px;line-height:1.7}
 footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-between;border-top:1px solid var(--line);padding-top:18px}
-@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.term-body{font-size:12.3px}.c-msg{padding-left:8px}}
+.tokpage{background:linear-gradient(180deg,rgba(56,189,248,.08),var(--panel));border:1px solid rgba(125,211,252,.3);border-radius:18px;padding:18px;margin:0 0 14px}
+.tokpage-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px}
+.tokpage-sym{font-family:var(--mono);font-size:clamp(26px,5vw,38px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.tokpage-name{color:var(--muted);font-size:13.5px;margin-top:5px}
+.tokpage-price{font-family:var(--mono);text-align:right}
+.tokpage-price .p{font-size:20px;font-weight:700}
+.tokpage-price .c{font-size:13px;font-weight:700}
+.tokpage-price .c.up{color:var(--green)} .tokpage-price .c.dn{color:var(--red)}
+.tokpage-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.tokpage-grid .stat{padding:11px 13px}
+.tokpage-grid .stat .v{font-size:16.5px}
+.tokpage-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tokpage-cols .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-family:var(--mono);font-size:12.5px}
+.tokpage-cols h3{margin:0 0 8px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted2)}
+.tokpage-cols .row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:var(--muted)}
+.tokpage-cols .row b{color:var(--text)}
+.tokpage-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+@media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.term-body{font-size:12.3px}.c-msg{padding-left:8px}.tokpage-grid{grid-template-columns:repeat(2,1fr)}.tokpage-cols{grid-template-columns:1fr}.tokpage-price{text-align:left}}
 </style>
 </head>
 <body>
@@ -450,18 +467,64 @@ function hourlyBars(rows){
   const max = Math.max(...buckets, 1);
   return buckets.map((v,i) => `<div title="${fmtUSD(v)}" style="flex:1;background:${v ? "#38bdf8" : "var(--line)"};height:${Math.max(4, Math.round(v/max*100))}%;border-radius:3px 3px 0 0"></div>`).join("");
 }
+async function copyTokenLink(btn){
+  const link = "https://gitwhalehq.github.io/Gitwhale?ref=token&token=" + TOKEN_FILTER;
+  try { await navigator.clipboard.writeText(link); const t = btn.textContent; btn.textContent = "✓ link copied"; setTimeout(() => btn.textContent = t, 1600); } catch(e){}
+}
 function renderDetail(){
   const el = $("token-detail");
   if (!TOKEN_FILTER) { el.innerHTML = ""; return; }
   const rows = COMMITS.filter(c => c.token === TOKEN_FILTER);
-  const tok = TOKENS.find(t => t.contract === TOKEN_FILTER) || { symbol: rows[0]?.symbol || "?" };
+  const tok = TOKENS.find(t => t.contract === TOKEN_FILTER) || { symbol: rows[0]?.symbol || "?", name: "", source: rows[0]?.source || SRC };
   const buy = rows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
   const sell = rows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
+  const tot = buy + sell || 1;
   const whales = new Set(rows.map(c => c.author)).size;
-  el.innerHTML = `<div class="levi" style="background:var(--panel);border-color:var(--line)">
-    <b>$${tok.symbol}</b> · ${rows.length} whale commits · ${whales} whales · buys ${fmtUSD(buy)} · sells ${fmtUSD(sell)}
-    <div style="display:flex;align-items:flex-end;gap:3px;height:56px;margin-top:10px">${hourlyBars(rows)}</div>
-    <div style="color:var(--muted2);font-size:11px;margin-top:4px">whale volume per hour · last 12h UTC · tap the token card again to close</div></div>`;
+  const big = rows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
+  const chg = tok.change24h || 0;
+  const byAuthor = {};
+  for (const c of rows) { const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0 }; a[c.kind] += c.usd; a.n++; }
+  const topWhales = Object.entries(byAuthor).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
+  el.innerHTML = `<div class="tokpage">
+    <div class="tokpage-head">
+      <div>
+        <div class="tokpage-sym">$${tok.symbol} <span class="src ${tok.source || SRC}">${tok.source || SRC}</span></div>
+        <div class="tokpage-name">${tok.name || "whale token"} · Base · <a href="https://basescan.org/token/${TOKEN_FILTER}" target="_blank" rel="noopener">${short(TOKEN_FILTER)}</a></div>
+      </div>
+      <div class="tokpage-price">
+        <div class="p">${fmtPrice(tok.priceUsd)}</div>
+        <div class="c ${chg >= 0 ? "up" : "dn"}">${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(1)}% · 24h</div>
+      </div>
+    </div>
+    <div class="tokpage-grid">
+      <div class="stat"><div class="k">Market cap</div><div class="v">${fmtUSD(tok.marketCap || 0)}</div></div>
+      <div class="stat"><div class="k">Volume 24h</div><div class="v">${fmtUSD(tok.volume24h || 0)}</div></div>
+      <div class="stat"><div class="k">Holders</div><div class="v">${tok.holders ? tok.holders.toLocaleString("en-US") : "—"}</div></div>
+      <div class="stat"><div class="k">Biggest commit</div><div class="v">${big ? fmtUSD(big.usd) + " <small>" + big.kind + "</small>" : "—"}</div></div>
+      <div class="stat"><div class="k">Whale commits</div><div class="v">${rows.length}</div></div>
+      <div class="stat"><div class="k">Whales</div><div class="v">${whales}</div></div>
+      <div class="stat"><div class="k">Whale buys</div><div class="v" style="color:var(--green)">${fmtUSD(buy)}</div></div>
+      <div class="stat"><div class="k">Whale sells</div><div class="v" style="color:var(--red)">${fmtUSD(sell)}</div></div>
+    </div>
+    <div class="tokpage-cols">
+      <div class="card"><h3>buy vs sell pressure</h3>
+        <div class="row"><span>buys</span><b>${fmtUSD(buy)} (${Math.round(buy/tot*100)}%)</b></div>
+        <div class="row"><span>sells</span><b>${fmtUSD(sell)} (${Math.round(sell/tot*100)}%)</b></div>
+        <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buy/tot*100)}%;background:#4ade80"></div></div>
+        <h3 style="margin-top:14px">whale volume · last 12h (UTC)</h3>
+        <div style="display:flex;align-items:flex-end;gap:3px;height:56px">${hourlyBars(rows)}</div>
+      </div>
+      <div class="card"><h3>🐋 top whales · $${tok.symbol}</h3>
+        ${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <b>${short(a)}</b> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}
+      </div>
+    </div>
+    <div class="tokpage-actions">
+      <button class="chip" onclick="copyTokenLink(this)">⧉ copy token page link</button>
+      <a class="chip" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 $" + tok.symbol + " whale commits on Base — " + rows.length + " commits, " + whales + " whales, buys " + fmtUSD(buy) + " vs sells " + fmtUSD(sell) + "\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=token&token=" + TOKEN_FILTER)}">𝕏 share token page</a>
+      <button class="chip" onclick="toggleToken('${TOKEN_FILTER}')">✕ close</button>
+    </div>
+    <div style="color:var(--muted2);font-size:11px;margin-top:10px;font-family:var(--mono)">whale commits for $${tok.symbol} below · every commit is a buy or a sell</div>
+  </div>`;
 }
 function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); o.stop(ctx.currentTime + 0.45); } catch(e){} }
 $("search").addEventListener("input", e => { QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
