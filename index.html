@@ -570,7 +570,7 @@ function washInfo(btn, addr){
   if (old) { const same = old.dataset.addr === addr; old.remove(); if (same) return; }
   const pop = document.createElement("div");
   pop.id = "wash-pop"; pop.dataset.addr = addr;
-  pop.style.cssText = "background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.45);border-radius:10px;padding:9px 12px;margin:6px 0;font-size:12px;line-height:1.55;color:var(--text)";
+  pop.style.cssText = "background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.4);border-radius:8px;padding:7px 10px;margin:5px 0;font-size:11.5px;line-height:1.5;color:var(--muted)";
   pop.innerHTML = "⚠️ <b>wash pattern</b> — this wallet repeatedly buys and sells the same token for similar amounts within 10 minutes. That inflates volume without real demand, so its numbers are dimmed. <a href=\"?ref=wallet&wallet=" + addr + "\" onclick=\"event.preventDefault();toggleWallet('" + addr + "')\">open wallet →</a>";
   btn.closest(".lb-row").after(pop);
 }
