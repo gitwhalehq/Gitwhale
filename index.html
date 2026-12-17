@@ -587,13 +587,13 @@ function renderDetail(){
         <div class="tokpage-name">${tok.name || "whale token"} · Base · <a href="https://basescan.org/token/${TOKEN_FILTER}" target="_blank" rel="noopener">${short(TOKEN_FILTER)}</a></div>
       </div>
       <div class="tokpage-price">
-        <div class="p">${fmtPrice(tok.priceUsd)}</div>
+        <div class="p">${fmtPrice(tok.priceUsd || (rows.find(c => c.tokenAmt > 0) ? rows.find(c => c.tokenAmt > 0).usd / rows.find(c => c.tokenAmt > 0).tokenAmt : 0))}</div>
         <div class="c ${chg >= 0 ? "up" : "dn"}">${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(1)}% · 24h</div>
       </div>
     </div>
     <div class="tokpage-grid">
-      <div class="stat"><div class="k">Market cap</div><div class="v">${fmtUSD(tok.marketCap || 0)}</div></div>
-      <div class="stat"><div class="k">Volume 24h</div><div class="v">${fmtUSD(tok.volume24h || 0)}</div></div>
+      <div class="stat"><div class="k">Market cap</div><div class="v">${tok.marketCap ? fmtUSD(tok.marketCap) : "—"}</div></div>
+      <div class="stat"><div class="k">Volume 24h</div><div class="v">${tok.volume24h ? fmtUSD(tok.volume24h) : "—"}</div></div>
       <div class="stat"><div class="k">Holders</div><div class="v">${tok.holders ? tok.holders.toLocaleString("en-US") : "—"}</div></div>
       <div class="stat"><div class="k">Biggest commit</div><div class="v">${big ? fmtUSD(big.usd) + " <small>" + big.kind + "</small>" : "—"}</div></div>
       <div class="stat"><div class="k">Whale commits</div><div class="v">${rows.length}</div></div>
