@@ -162,6 +162,13 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 .tokpage-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
 @media (max-width:720px){.wrap{padding:0 12px}.stats{grid-template-columns:repeat(2,1fr)}.term-body{font-size:12.3px;padding:14px 12px 6px}.c-msg{padding-left:8px;white-space:normal;word-break:break-word}.c-meta{white-space:normal}.prompt{white-space:normal}.viewtabs{gap:5px}.viewtab{flex:1;padding:8px 6px;font-size:12px;text-align:center}.viewtabs .tabs{flex-basis:100%;margin:2px 0 0}.viewtabs .tab{flex:1;text-align:center}.searchrow input{font-size:12px;padding:10px 12px}.searchrow .chip{flex-shrink:0;padding:8px 10px}.controls{gap:6px}.controls .chip{padding:7px 10px;font-size:12px}.controls .right{margin-left:0;flex-basis:100%;justify-content:space-between}.board{grid-template-columns:1fr}.board .row{flex-wrap:wrap}.levi{font-size:12.5px;padding:10px 12px}.tokens{scrollbar-width:none}.tokens::-webkit-scrollbar{display:none}.tokpage-grid{grid-template-columns:repeat(4,1fr);gap:6px}.tokpage-grid .stat{padding:6px 7px}.tokpage-grid .stat .k{font-size:8.5px}.tokpage-grid .stat .v{font-size:12px}.tokpage-cols{grid-template-columns:1fr}.tokpage-price{text-align:left}}
 .viewtabs{display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap}.viewtab{font-family:var(--mono);font-size:13px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}.viewtab.on{background:#38bdf8;color:#04101e;border-color:#38bdf8;font-weight:700}.view-hidden{display:none!important}
+.lb-head,.lb-row{display:grid;grid-template-columns:34px 150px 1fr 90px 120px;gap:8px;align-items:center;padding:4px 0}
+.lb-head{color:var(--muted2);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);margin-bottom:4px}
+.lb-row{color:var(--muted)} .lb-row b{color:var(--text)} .lb-num{text-align:right;white-space:nowrap}
+.tr-head,.tr-row{display:grid;grid-template-columns:34px 1fr 110px 110px;gap:8px;align-items:center;padding:4px 0}
+.tr-head{color:var(--muted2);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--line);margin-bottom:4px}
+.tr-row{color:var(--muted)} .tr-row b{color:var(--text)} .tr-num{text-align:right;white-space:nowrap}
+@media (max-width:720px){.lb-head,.lb-row{grid-template-columns:28px 1fr 76px 104px}.lb-hide{display:none}.tr-head,.tr-row{grid-template-columns:28px 1fr 84px 96px}}
 </style>
 </head>
 <body>
@@ -501,11 +508,11 @@ function renderTrending(){
   const top = Object.entries(byTok).filter(([,t]) => t.buy > 0)
     .sort((a,b) => (b[1].buy - b[1].sell) - (a[1].buy - a[1].sell)).slice(0, 5);
   if (!top.length) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="card"><h3>🔥 trending whale inflow · last 1h · ${SRC}</h3>` +
+  el.innerHTML = `<div class="card"><h3>🔥 trending whale inflow · last 1h · ${SRC}</h3><div class="tr-head"><span>#</span><span>token</span><span class="tr-num">commits · whales</span><span class="tr-num">net buy</span></div>` +
     top.map(([addr,t],i) => {
       const tok = TOKENS.find(x => x.contract === addr);
       const net = t.buy - t.sell;
-      return `<div class="row"><span>#${i+1} ${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits · ${t.whales.size} whales</span><b style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net buy</b></div>`;
+      return `<div class="tr-row"><span>#${i+1}</span><span>${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a></span><span class="tr-num">${t.n} · ${t.whales.size}</span><b class="tr-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</b></div>`;
     }).join("") + `</div>`;
 }
 let VIEW = "feed";
@@ -542,11 +549,11 @@ function renderLeaderboard(){
   }
   const top = Object.entries(byAuthor).sort((x,y) => (y[1].buy + y[1].sell) - (x[1].buy + x[1].sell)).slice(0, 20);
   if (!top.length) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="card"><h3>🏆 whale leaderboard · 7 days · ${SRC}</h3>` +
+  el.innerHTML = `<div class="card"><h3>🏆 whale leaderboard · 7 days · ${SRC}</h3><div class="lb-head"><span>#</span><span>wallet</span><span class="lb-hide">commits · tokens · biggest</span><span class="lb-num">volume</span><span class="lb-num">net buy</span></div>` +
     top.map(([addr,a],i) => {
       const net = a.buy - a.sell;
       const wash = (washCount[addr] || 0) >= 3;
-      return `<div class="row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1} <a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ' <span style="color:#fbbf24" title="repeated buy/sell round-trips within 10 minutes">⚠️ wash pattern</span>' : ""} · ${a.n} commits · ${a.tokens.size} tokens · biggest ${fmtUSD(a.big)}</span><span><b>${fmtUSD(a.buy + a.sell)}</b> <span style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net buy</span></span></div>`;
+      return `<div class="lb-row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1}</span><span><a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ' <span style="color:#fbbf24" title="repeated buy/sell round-trips within 10 minutes">⚠️</span>' : ""}</span><span class="lb-hide">${a.n} commits · ${a.tokens.size} tokens · biggest ${fmtUSD(a.big)}</span><b class="lb-num">${fmtUSD(a.buy + a.sell)}</b><span class="lb-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</span></div>`;
     }).join("") + `</div>`;
 }
 function priceChart(rows){
