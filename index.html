@@ -349,8 +349,14 @@ function bootInstant(){
 async function refresh(){
   $("updated").textContent = COMMITS.length ? "updating…" : "scanning…";
   try {
-    const feed = await getJSON(FEED_API);
-    COMMITS = feed.commits || [];
+    const [feed, archive] = await Promise.all([
+      getJSON(FEED_API),
+      getJSON("https://gitwhale.pages.dev/commits.json").catch(() => ({commits: []}))
+    ]);
+    const seenC = new Set();
+    COMMITS = [...(feed.commits || []), ...(archive.commits || [])]
+      .filter(c => { const k = (c.hash || c.id || "").toLowerCase() + "|" + (c.source || ""); if (!k || seenC.has(k)) return false; seenC.add(k); return true; })
+      .sort((a, b) => b.ts - a.ts).slice(0, 3000);
     const sc = synthCommit();
     if (sc && !COMMITS.some(c => c.hash.toLowerCase() === DEEP_TX)) COMMITS.unshift(sc);
     try { localStorage.setItem("gw-feed-v1", JSON.stringify({at: Date.now(), commits: feed.commits || [], tokens: (feed.tokens || []).filter(t => t.chainId === 8453).slice(0, 30)})); } catch(e){}
@@ -538,7 +544,7 @@ function renderWallet(){
       <a class="chip" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 whale " + short(WALLET_FILTER) + " on Base — " + rows.length + " commits, buys " + fmtUSD(buy) + " vs sells " + fmtUSD(sell) + "\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=wallet&wallet=" + WALLET_FILTER)}">𝕏 share wallet page</a>
       <button class="chip" onclick="toggleWallet('${WALLET_FILTER}')">✕ close</button>
     </div>
-    <div style="color:var(--muted2);font-size:11px;margin-top:10px;font-family:var(--mono)">whale commits by ${short(WALLET_FILTER)} below · every commit is a buy or a sell</div>
+    <div style="color:var(--muted2);font-size:11px;margin-top:10px;font-family:var(--mono)">whale commits by ${short(WALLET_FILTER)} below · 7-day archive · every commit is a buy or a sell</div>
   </div>`;
 }
 async function copyTokenLink(btn){
@@ -597,7 +603,7 @@ function renderDetail(){
       <a class="chip" style="display:inline-flex;align-items:center" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 $" + tok.symbol + " whale commits on Base — " + rows.length + " commits, " + whales + " whales, buys " + fmtUSD(buy) + " vs sells " + fmtUSD(sell) + "\ntracked by @gitwhale 👇\ngitwhalehq.github.io/Gitwhale?ref=token&token=" + TOKEN_FILTER)}">𝕏 share token page</a>
       <button class="chip" onclick="toggleToken('${TOKEN_FILTER}')">✕ close</button>
     </div>
-    <div style="color:var(--muted2);font-size:11px;margin-top:10px;font-family:var(--mono)">whale commits for $${tok.symbol} below · every commit is a buy or a sell</div>
+    <div style="color:var(--muted2);font-size:11px;margin-top:10px;font-family:var(--mono)">whale commits for $${tok.symbol} below · 7-day archive · every commit is a buy or a sell</div>
   </div>`;
 }
 function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); o.stop(ctx.currentTime + 0.45); } catch(e){} }
