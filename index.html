@@ -161,6 +161,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 .tokpage-cols .row b{color:var(--text)}
 .tokpage-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
 @media (max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}.term-body{font-size:12.3px}.c-msg{padding-left:8px}.tokpage-grid{grid-template-columns:repeat(4,1fr);gap:6px}.tokpage-grid .stat{padding:6px 7px}.tokpage-grid .stat .k{font-size:8.5px}.tokpage-grid .stat .v{font-size:12px}.tokpage-cols{grid-template-columns:1fr}.tokpage-price{text-align:left}}
+.viewtabs{display:flex;gap:6px;margin:14px 0 4px;flex-wrap:wrap}.viewtab{font-family:var(--mono);font-size:13px;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}.viewtab.on{background:var(--accent);color:#04101e;border-color:var(--accent);font-weight:700}.view-hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -192,16 +193,21 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     <div class="stat"><div class="k">Tokens on sonar</div><div class="v" id="st-tokens">—</div></div>
   </section>
 
+  <div class="viewtabs">
+    <button class="viewtab on" data-view="feed">🐋 Live Feed</button>
+    <button class="viewtab" data-view="trending">🔥 Trending</button>
+    <button class="viewtab" data-view="whales">🏆 Whales</button>
+  </div>
   <div id="leviathan"></div>
-  <section class="board" id="whale-board"></section>
-  <section class="board" id="trending-board" style="grid-template-columns:1fr"></section>
-  <div class="searchrow"><input id="search" type="search" placeholder="search symbol, token contract, or whale wallet…" autocomplete="off"><button class="chip" id="sound">🔇 sonar</button></div>
-  <div class="tokens-hint" id="tokens-hint">tokens on sonar — tap one to filter its whale trades</div>
-  <section class="tokens" id="tokens-panel"></section>
+  <section class="board view-hidden" id="whale-board" data-viewpane="whales"></section>
+  <section class="board view-hidden" id="trending-board" data-viewpane="trending" style="grid-template-columns:1fr"></section>
+  <div class="searchrow" data-viewpane="feed"><input id="search" type="search" placeholder="search symbol, token contract, or whale wallet…" autocomplete="off"><button class="chip" id="sound">🔇 sonar</button></div>
+  <div class="tokens-hint view-hidden" id="tokens-hint" data-viewpane="trending">tokens on sonar — tap one to filter its whale trades</div>
+  <section class="tokens view-hidden" id="tokens-panel" data-viewpane="trending"></section>
 
   <section id="token-detail"></section>
   <section id="wallet-detail"></section>
-  <div class="controls">
+  <div class="controls" data-viewpane="feed">
     <button class="chip size on" data-min="10">$10+</button>
     <button class="chip size" data-min="500">$500+</button>
     <button class="chip size" data-min="1000">$1k+</button>
@@ -216,7 +222,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     </div>
   </div>
 
-  <section class="term">
+  <section class="term" data-viewpane="feed">
     <div class="term-bar">
       <span class="dot" style="background:#fb7185"></span>
       <span class="dot" style="background:#fbbf24"></span>
@@ -501,6 +507,13 @@ function renderTrending(){
       return `<div class="row"><span>#${i+1} ${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a> · ${t.n} commits · ${t.whales.size} whales</span><b style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net</b></div>`;
     }).join("") + `</div>`;
 }
+let VIEW = "feed";
+function setView(v){
+  VIEW = v;
+  document.querySelectorAll(".viewtab").forEach(x => x.classList.toggle("on", x.dataset.view === v));
+  document.querySelectorAll("[data-viewpane]").forEach(el => el.classList.toggle("view-hidden", el.dataset.viewpane !== v));
+}
+document.querySelectorAll(".viewtab").forEach(x => x.onclick = () => setView(x.dataset.view));
 function priceChart(rows){
   const pts = rows.filter(c => c.tokenAmt > 0 && c.usd > 0).map(c => ({ts: c.ts, p: c.usd / c.tokenAmt, kind: c.kind})).sort((a,b) => a.ts - b.ts);
   if (pts.length < 2) return '<div class="row">not enough whale commits to chart yet</div>';
