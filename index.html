@@ -480,6 +480,19 @@ function hourlyBars(rows){
   const max = Math.max(...buckets, 1);
   return buckets.map((v,i) => `<div title="${fmtUSD(v)}" style="flex:1;background:${v ? "#38bdf8" : "var(--line)"};height:${Math.max(4, Math.round(v/max*100))}%;border-radius:3px 3px 0 0"></div>`).join("");
 }
+function priceChart(rows){
+  const pts = rows.filter(c => c.tokenAmt > 0 && c.usd > 0).map(c => ({ts: c.ts, p: c.usd / c.tokenAmt, kind: c.kind})).sort((a,b) => a.ts - b.ts);
+  if (pts.length < 2) return '<div class="row">not enough whale commits to chart yet</div>';
+  const W = 640, H = 120, pad = 6;
+  const minP = Math.min(...pts.map(x => x.p)), maxP = Math.max(...pts.map(x => x.p));
+  const minT = pts[0].ts, maxT = pts[pts.length-1].ts, spanT = Math.max(maxT - minT, 1), spanP = Math.max(maxP - minP, maxP * 0.01 || 1);
+  const X = t => pad + (t - minT) / spanT * (W - pad*2);
+  const Y = p => H - pad - (p - minP) / spanP * (H - pad*2);
+  const line = pts.map(x => X(x.ts).toFixed(1) + "," + Y(x.p).toFixed(1)).join(" ");
+  const col = pts[pts.length-1].p >= pts[0].p ? "#4ade80" : "#fb7185";
+  const dots = pts.map(x => `<circle cx="${X(x.ts).toFixed(1)}" cy="${Y(x.p).toFixed(1)}" r="3" fill="${x.kind === "buy" ? "#4ade80" : "#fb7185"}"><title>${x.kind} ${fmtPrice(x.p)} · ${ago(x.ts)}</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block" preserveAspectRatio="none"><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}</svg><div class="row"><span>low ${fmtPrice(minP)}</span><span>${pts.length} whale commits · 7-day archive</span><span>high ${fmtPrice(maxP)}</span></div>`;
+}
 function toggleWallet(addr){
   const a = (addr || "").toLowerCase();
   WALLET_FILTER = WALLET_FILTER === a ? null : a;
@@ -587,6 +600,9 @@ function renderDetail(){
       <div class="stat"><div class="k">Whales</div><div class="v">${whales}</div></div>
       <div class="stat"><div class="k">Whale buys</div><div class="v" style="color:var(--green)">${fmtUSD(buy)}</div></div>
       <div class="stat"><div class="k">Whale sells</div><div class="v" style="color:var(--red)">${fmtUSD(sell)}</div></div>
+    </div>
+    <div class="tokpage-cols" style="grid-template-columns:1fr;margin-bottom:8px">
+      <div class="card"><h3>🐋 whale price chart · $${tok.symbol}</h3>${priceChart(rows)}</div>
     </div>
     <div class="tokpage-cols">
       <div class="card"><h3>buy vs sell pressure</h3>
