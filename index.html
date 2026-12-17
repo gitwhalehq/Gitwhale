@@ -195,7 +195,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
   <div id="leviathan"></div>
   <section class="board" id="whale-board"></section>
   <section class="board" id="trending-board" style="grid-template-columns:1fr"></section>
-  <div class="searchrow"><input id="search" type="search" placeholder="search token symbol…" autocomplete="off"><button class="chip" id="sound">🔇 sonar</button></div>
+  <div class="searchrow"><input id="search" type="search" placeholder="search symbol, token contract, or whale wallet…" autocomplete="off"><button class="chip" id="sound">🔇 sonar</button></div>
   <div class="tokens-hint" id="tokens-hint">tokens on sonar — tap one to filter its whale trades</div>
   <section class="tokens" id="tokens-panel"></section>
 
@@ -646,7 +646,17 @@ function renderDetail(){
   </div>`;
 }
 function beep(){ try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.04; o.connect(g); g.connect(ctx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4); o.stop(ctx.currentTime + 0.45); } catch(e){} }
-$("search").addEventListener("input", e => { QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
+function searchAddress(v){
+  const a = v.trim().toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(a)) return false;
+  const isToken = TOKENS.some(t => t.contract === a) || COMMITS.some(c => c.token === a);
+  QUERY = ""; $("search").value = "";
+  if (isToken) { if (TOKEN_FILTER !== a) toggleToken(a); }
+  else if (WALLET_FILTER !== a) toggleWallet(a);
+  return true;
+}
+$("search").addEventListener("input", e => { if (searchAddress(e.target.value)) return; QUERY = e.target.value.trim().toLowerCase(); renderTokens(); render(); });
+$("search").addEventListener("keydown", e => { if (e.key === "Enter") searchAddress(e.target.value); });
 $("sound").onclick = () => { SOUND = !SOUND; $("sound").textContent = SOUND ? "🔊 sonar" : "🔇 sonar"; if (SOUND) beep(); };
 
 let RENDERED = [], CARD_BLOB = null, CARD_CAPTION = "", CARD_NAME = "gitwhale-card.png";
