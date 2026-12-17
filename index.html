@@ -368,7 +368,7 @@ async function refresh(){
   $("updated").textContent = COMMITS.length ? "updating…" : "scanning…";
   try {
     const archiveP = getJSON("https://gitwhale.pages.dev/commits.json").catch(() => ({commits: []}));
-    if (!COMMITS.length) { const a0 = await archiveP; if (a0.commits && a0.commits.length) { COMMITS = a0.commits.slice().sort((a,b)=>b.ts-a.ts).slice(0,3000); render(); } }
+    if (!COMMITS.length) { const a0 = await archiveP; if (a0.commits && a0.commits.length) { COMMITS = a0.commits.slice().sort((a,b)=>b.ts-a.ts).slice(0,3000); if (a0.tokens && a0.tokens.length && !TOKENS.length) { TOKENS = a0.tokens; renderTokens(); } render(); } }
     const [feed, archive] = await Promise.all([getJSON(FEED_API), archiveP]);
     const seenC = new Set();
     COMMITS = [...(feed.commits || []), ...(archive.commits || [])]
