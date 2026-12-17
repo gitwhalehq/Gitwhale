@@ -425,7 +425,7 @@ function render(){
   const big = bigOf(24);
   $("st-count").textContent = rows.length;
   $("st-vol").textContent = fmtUSD(vol);
-  $("st-big").innerHTML = [1,12,24].map(h => { const b = bigOf(h); return `<span style="color:var(--muted2)">${h}h</span> ${b ? fmtUSD(b.usd) + " <small>$" + b.symbol + "</small>" : "—"}`; }).join(" · ");
+  $("st-big").innerHTML = [1,12,24].map(h => { const b = bigOf(h); return `<div style="display:flex;justify-content:space-between;gap:8px"><span style="color:var(--muted2)">${h}h</span><span>${b ? fmtUSD(b.usd) + " <small>$" + b.symbol + "</small>" : "—"}</span></div>`; }).join("");
   const srcRows = COMMITS.filter(c => (c.source || "clanker") === SRC);
   const lev = srcRows.reduce((m,c) => c.usd > (m?.usd || 0) ? c : m, null);
   $("leviathan").innerHTML = lev && lev.usd >= 5000 ? `<div class="levi">🚨 <b>LEVIATHAN SPOTTED</b> — ${fmtUSD(lev.usd)} ${lev.kind} $${lev.symbol} · ${ago(lev.ts)}</div>` : "";
