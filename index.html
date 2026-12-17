@@ -524,12 +524,29 @@ function renderLeaderboard(){
     const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0, tokens: new Set(), big: 0 };
     a[c.kind] += c.usd; a.n++; a.tokens.add(c.symbol); a.big = Math.max(a.big, c.usd);
   }
+  // wash detection: same author buy+sell same token, USD within 20%, within 10 min
+  const washCount = {};
+  const byAuthorToken = {};
+  for (const c of COMMITS) {
+    if (c.ts < since || (c.source || "clanker") !== SRC) continue;
+    (byAuthorToken[c.author + "|" + c.token] ||= []).push(c);
+  }
+  for (const [k, rows] of Object.entries(byAuthorToken)) {
+    const author = k.split("|")[0];
+    const buys = rows.filter(c => c.kind === "buy"), sells = rows.filter(c => c.kind === "sell");
+    for (const b of buys) for (const sl of sells) {
+      if (Math.abs(b.ts - sl.ts) <= 600000 && Math.abs(b.usd - sl.usd) <= 0.2 * Math.max(b.usd, sl.usd)) {
+        washCount[author] = (washCount[author] || 0) + 1;
+      }
+    }
+  }
   const top = Object.entries(byAuthor).sort((x,y) => (y[1].buy + y[1].sell) - (x[1].buy + x[1].sell)).slice(0, 20);
   if (!top.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="card"><h3>🏆 whale leaderboard · 7 days · ${SRC}</h3>` +
     top.map(([addr,a],i) => {
       const net = a.buy - a.sell;
-      return `<div class="row"><span>#${i+1} <a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a> · ${a.n} commits · ${a.tokens.size} tokens · biggest ${fmtUSD(a.big)}</span><span><b>${fmtUSD(a.buy + a.sell)}</b> <span style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net</span></span></div>`;
+      const wash = (washCount[addr] || 0) >= 3;
+      return `<div class="row" style="${wash ? "opacity:.55" : ""}"><span>#${i+1} <a href="?ref=wallet&wallet=${addr}" onclick="event.preventDefault();toggleWallet('${addr}')"><b>${short(addr)}</b></a>${wash ? ' <span style="color:#fbbf24" title="repeated buy/sell round-trips within 10 minutes">⚠️ wash pattern</span>' : ""} · ${a.n} commits · ${a.tokens.size} tokens · biggest ${fmtUSD(a.big)}</span><span><b>${fmtUSD(a.buy + a.sell)}</b> <span style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))} net</span></span></div>`;
     }).join("") + `</div>`;
 }
 function priceChart(rows){
