@@ -408,7 +408,7 @@ function render(){
   const sellVol = srcRows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
   const tot = buyVol + sellVol || 1;
   $("whale-board").innerHTML = `
-    <div class="card"><h3>🐋 top whales · ${SRC}</h3>${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <b>${short(a)}</b> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}</div>
+    <div class="card"><h3>🐋 top whales · ${SRC}</h3>${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="https://basescan.org/address/${a}" target="_blank" rel="noopener"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}</div>
     <div class="card"><h3>buy vs sell pressure</h3>
       <div class="row"><span>buys</span><b>${fmtUSD(buyVol)} (${Math.round(buyVol/tot*100)}%)</b></div>
       <div class="row"><span>sells</span><b>${fmtUSD(sellVol)} (${Math.round(sellVol/tot*100)}%)</b></div>
@@ -515,7 +515,7 @@ function renderDetail(){
         <div style="display:flex;align-items:flex-end;gap:3px;height:56px">${hourlyBars(rows)}</div>
       </div>
       <div class="card"><h3>🐋 top whales · $${tok.symbol}</h3>
-        ${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <b>${short(a)}</b> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}
+        ${topWhales.map(([a,v],i) => `<div class="row"><span>#${i+1} <a href="https://basescan.org/address/${a}" target="_blank" rel="noopener"><b>${short(a)}</b></a> · ${v.n} commits</span><b>${fmtUSD(v.buy + v.sell)}</b></div>`).join("") || '<div class="row">no whales yet</div>'}
       </div>
     </div>
     <div class="tokpage-actions">
