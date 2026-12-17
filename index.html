@@ -269,7 +269,8 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
 const FEED_API = "https://raspy-term-16e0.mugentclank.workers.dev/api/gitwhale";
 let COMMITS = [];
 let TOKENS = [], TOKEN_FILTER = null, WALLET_FILTER = null;
-let MIN = 10, SIDE = "all", SRC = "clanker", QUERY = "", SOUND = false, LAST_COUNT = 0;
+let MIN = 10, SIDE = "all", SRC = (new URLSearchParams(location.search).get("src") || (() => { try { return localStorage.getItem("gw-src"); } catch(e){ return null; } })() || "clanker"), QUERY = "", SOUND = false, LAST_COUNT = 0;
+if (!["clanker","bankr"].includes(SRC)) SRC = "clanker";
 let DEEP_TOKEN = new URLSearchParams(location.search).get("token");
 let DEEP_TX = (new URLSearchParams(location.search).get("tx") || "").toLowerCase() || null;
 let DEEP_WALLET = (new URLSearchParams(location.search).get("wallet") || "").toLowerCase() || null;
@@ -477,9 +478,12 @@ function render(){
   }).join("");
 }
 
+document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x.dataset.src === SRC));
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
   b.classList.add("on"); SRC = b.dataset.src; TOKEN_FILTER = null;
+  try { localStorage.setItem("gw-src", SRC); } catch(e){}
+  const u = new URL(location.href); if (SRC === "clanker") u.searchParams.delete("src"); else u.searchParams.set("src", SRC); history.replaceState(null, "", u);
   $("st-tokens").innerHTML = TOKENS.filter(t => (t.source || "clanker") === SRC).length + " <small>tokens</small>";
   renderTokens(); render();
 });
