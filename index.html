@@ -134,6 +134,8 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .tag.mega{background:rgba(244,114,182,.13);color:#f9a8d4;border:1px solid rgba(244,114,182,.5)}
 .c-meta{color:var(--muted);white-space:nowrap}
 .c-meta b{color:#cbd5e1;font-weight:500}
+.repeat{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #334155;border-radius:99px;color:#94a3b8;font-size:11px;line-height:1.5;vertical-align:1px}
+.repeat.gold{border-color:#a16207;color:#facc15;background:rgba(250,204,21,.08);font-weight:600}
 .c-msg{margin-top:7px;padding-left:22px;font-weight:600;white-space:nowrap}
 .c-msg.buy{color:var(--green)} .c-msg.sell{color:var(--red)}
 .c-msg .usd{color:var(--text)}
@@ -432,6 +434,8 @@ function render(){
   $("leviathan").innerHTML = lev && lev.usd >= 5000 ? `<div class="levi">🚨 <b>MEGA WHALE SPOTTED</b> — ${fmtUSD(lev.usd)} ${lev.kind} $${lev.symbol} · ${ago(lev.ts)}</div>` : "";
   const byAuthor = {};
   for (const c of srcRows) { const a = byAuthor[c.author] ||= { buy: 0, sell: 0, n: 0 }; a[c.kind] += c.usd; a.n++; }
+  const authorCommits = {};
+  for (const c of COMMITS) { const k = c.author.toLowerCase(); authorCommits[k] = (authorCommits[k] || 0) + 1; }
   const topWhales = Object.entries(byAuthor).sort((a,b) => (b[1].buy + b[1].sell) - (a[1].buy + a[1].sell)).slice(0, 5);
   const buyVol = srcRows.filter(c => c.kind === "buy").reduce((s,c) => s + c.usd, 0);
   const sellVol = srcRows.filter(c => c.kind === "sell").reduce((s,c) => s + c.usd, 0);
@@ -464,6 +468,8 @@ function render(){
     const d = new Date(c.ts);
     const dateStr = d.toLocaleDateString("en-GB", {timeZone:"UTC", weekday:"short", day:"2-digit", month:"short", year:"numeric"}) + " " + d.toLocaleTimeString("en-GB", {timeZone:"UTC", hour12:false}) + " UTC";
     const sign = c.kind === "buy" ? "+" : "−";
+    const repeatN = authorCommits[c.author.toLowerCase()] || 0;
+    const repeatBadge = repeatN >= 3 ? ` <span class="repeat${repeatN >= 10 ? " gold" : ""}" title="This whale has made ${repeatN} commits tracked by GitWhale">↻ ${repeatN} commits</span>` : "";
     const verb = c.kind === "buy" ? "buy" : "sell";
     const msg = c.kind === "buy"
       ? `buy ${fmtAmt(c.tokenAmt)} ${c.symbol} for ${c.quoteAmt.toFixed(c.quoteDec)} ${c.quoteSym}`
@@ -471,7 +477,7 @@ function render(){
     return `<div class="commit ${tcls}${DEEP_TX && c.hash.toLowerCase() === DEEP_TX ? " hl" : ""}" data-hash="${c.hash.toLowerCase()}">
       <div><span class="c-hash">commit <a href="https://basescan.org/tx/${c.hash}" target="_blank" rel="noopener">${c.hash.slice(0,16)}…</a></span>
       <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
-      <div class="c-meta">Author: <a href="?ref=wallet&wallet=${c.author}" onclick="event.preventDefault();toggleWallet('${c.author}')"><b>${short(c.author)}</b></a> &lt;whale@base&gt;</div>
+      <div class="c-meta">Author: <a href="?ref=wallet&wallet=${c.author}" onclick="event.preventDefault();toggleWallet('${c.author}')"><b>${short(c.author)}</b></a> &lt;whale@base&gt;${repeatBadge}</div>
       <div class="c-meta">Date:&nbsp;&nbsp; ${dateStr}</div>
       <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base\nwhale: " + c.author + "\ntx: basescan.org/tx/" + c.hash + "\ntracked by @gitwhale · gitwhalehq.github.io/Gitwhale")}">𝕏 share</a> <button class="cardbtn" onclick="shareCard(${i})">🖼 card</button></div>
     </div>`;
