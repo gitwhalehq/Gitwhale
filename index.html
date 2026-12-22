@@ -136,6 +136,15 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .c-meta b{color:#cbd5e1;font-weight:500}
 .repeat{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #334155;border-radius:99px;color:#94a3b8;font-size:11px;line-height:1.5;vertical-align:1px}
 .repeat.gold{border-color:#a16207;color:#facc15;background:rgba(250,204,21,.08);font-weight:600}
+.consensus{background:linear-gradient(90deg,rgba(56,189,248,.12),rgba(74,222,128,.10));border:1px solid rgba(56,189,248,.45);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-family:var(--mono)}
+.consensus h3{margin:0 0 9px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}
+.cons-row{display:flex;flex-wrap:wrap;gap:8px}
+.cons-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--muted);text-decoration:none;cursor:pointer}
+.cons-chip:hover{border-color:#4ade80;color:var(--text)}
+.cons-chip b{color:var(--text)}
+.cons-chip .net{color:var(--green);font-weight:700}
+.cons-chip .net.neg{color:var(--red)}
+.cons-badge{display:inline-block;padding:0 6px;border:1px solid rgba(74,222,128,.5);border-radius:99px;color:#4ade80;background:rgba(74,222,128,.10);font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap}
 .c-msg{margin-top:7px;padding-left:22px;font-weight:600;white-space:nowrap}
 .c-msg.buy{color:var(--green)} .c-msg.sell{color:var(--red)}
 .c-msg .usd{color:var(--text)}
@@ -208,6 +217,7 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     </div>
   </div>
   <div id="leviathan"></div>
+  <div id="consensus"></div>
   <section class="board view-hidden" id="whale-board" data-viewpane="whales"></section>
   <section class="board view-hidden" id="whale-leaderboard" data-viewpane="whales" style="grid-template-columns:1fr"></section>
   <section class="board view-hidden" id="trending-board" data-viewpane="trending" style="grid-template-columns:1fr"></section>
@@ -300,10 +310,37 @@ async function getJSON(url){
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const fmtPrice = n => !n ? "—" : n >= 1 ? "$" + n.toFixed(2) : "$" + n.toPrecision(3);
+const WASH_BOT = "0x6ff5693b99212da76ad316178a184ab56d299b43";
+function consensusData(){
+  for (const hours of [1, 6]) {
+    const since = Date.now() - hours * 3600000;
+    const byTok = {};
+    for (const c of COMMITS) {
+      if (c.ts < since || c.author.toLowerCase() === WASH_BOT) continue;
+      const t = byTok[c.token] ||= { symbol: c.symbol, source: c.source || "clanker", authors: new Set(), buy: 0, sell: 0 };
+      if (c.kind === "buy") { t.authors.add(c.author.toLowerCase()); t.buy += c.usd; } else t.sell += c.usd;
+    }
+    const list = Object.entries(byTok).filter(([,t]) => t.authors.size >= 3)
+      .map(([token,t]) => ({ token, symbol: t.symbol, source: t.source, whales: t.authors.size, net: t.buy - t.sell }))
+      .sort((a,b) => b.whales - a.whales || b.net - a.net).slice(0, 5);
+    if (list.length) return { hours, list, map: Object.fromEntries(list.map(x => [x.token, x.whales])) };
+  }
+  return { hours: 0, list: [], map: {} };
+}
+function renderConsensus(){
+  const el = $("consensus");
+  if (!el) return;
+  const cons = consensusData();
+  if (!cons.list.length) { el.innerHTML = ""; return; }
+  el.innerHTML = `<div class="consensus"><h3>🐋 whale consensus · last ${cons.hours}h — 3+ whales buying the same token</h3><div class="cons-row">` +
+    cons.list.map(x => `<a class="cons-chip" href="?ref=consensus&token=${x.token}" onclick="event.preventDefault();toggleToken('${x.token}')" title="${x.whales} different whales bought $${x.symbol} in the last ${cons.hours}h"><b>$${x.symbol}</b> 🐋×${x.whales} whales buying · <span class="net${x.net < 0 ? " neg" : ""}">${x.net >= 0 ? "net buy " : "net sell "}${fmtUSD(Math.abs(x.net))}</span></a>`).join("") +
+    `</div></div>`;
+}
 function renderTokens(){
   const el = $("tokens-panel");
   const whaleVol = {};
   for (const c of COMMITS) if ((c.source || "clanker") === SRC) whaleVol[c.token] = (whaleVol[c.token] || 0) + c.usd;
+  const consMap = consensusData().map;
   const known = new Set(TOKENS.map(t => t.contract));
   const extra = [];
   for (const c of COMMITS) {
@@ -317,7 +354,7 @@ function renderTokens(){
     const cls = chg >= 0 ? "up" : "dn";
     const sign = chg >= 0 ? "+" : "−";
     return `<div class="tokcard${TOKEN_FILTER === t.contract ? " on" : ""}" onclick="toggleToken('${t.contract}')">
-      <div class="sym">${t.img ? `<img class="toklogo" src="${t.img}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}$${t.symbol} <span>${(t.name || "").slice(0, 16)}</span> <span class="src ${t.source || "clanker"}">${t.source || "clanker"}</span></div>
+      <div class="sym">${t.img ? `<img class="toklogo" src="${t.img}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}$${t.symbol} <span>${(t.name || "").slice(0, 16)}</span> <span class="src ${t.source || "clanker"}">${t.source || "clanker"}</span>${consMap[t.contract] ? ` <span class="cons-badge" title="${consMap[t.contract]} different whales are buying this token">🐋×${consMap[t.contract]} buying</span>` : ""}</div>
       <div class="price">${fmtPrice(t.priceUsd)} <span class="chg ${cls}">${sign}${Math.abs(chg).toFixed(1)}%</span></div>
       <div class="sub">WHALE VOL ${fmtUSD(whaleVol[t.contract] || 0)}<br>MCAP ${fmtUSD(t.marketCap || 0)} · VOL ${fmtUSD(t.volume24h || 0)}${t.holders ? "<br>HOLDERS " + t.holders.toLocaleString("en-US") : ""}</div>
     </div>`;
@@ -448,6 +485,7 @@ function render(){
       <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buyVol/tot*100)}%;background:#4ade80"></div></div>
     </div>
     <div class="card"><h3>whale volume · last 12h (UTC)</h3><div style="display:flex;align-items:flex-end;gap:3px;height:64px">${hourlyBars(srcRows)}</div></div>`;
+  renderConsensus();
   renderTrending();
   renderLeaderboard();
   renderDetail();
@@ -463,6 +501,7 @@ function render(){
     const tc = rows.find(c => c.hash.toLowerCase() === DEEP_TX);
     if (tc) RENDERED = [tc, ...RENDERED.filter(c => c.hash.toLowerCase() !== DEEP_TX)];
   }
+  const feedConsMap = consensusData().map;
   $("feed").innerHTML = RENDERED.map((c, i) => {
     const [tcls, tlabel] = tier(c.usd);
     const d = new Date(c.ts);
@@ -470,13 +509,15 @@ function render(){
     const sign = c.kind === "buy" ? "+" : "−";
     const repeatN = authorCommits[c.author.toLowerCase()] || 0;
     const repeatBadge = repeatN >= 3 ? ` <span class="repeat${repeatN >= 10 ? " gold" : ""}" title="This whale has made ${repeatN} commits tracked by GitWhale">↻ ${repeatN} commits</span>` : "";
+    const consN = feedConsMap[c.token] || 0;
+    const consBadge = consN && c.kind === "buy" ? ` <span class="cons-badge" title="${consN} different whales are buying $${c.symbol} — whale consensus">🐋×${consN} buying</span>` : "";
     const verb = c.kind === "buy" ? "buy" : "sell";
     const msg = c.kind === "buy"
       ? `buy ${fmtAmt(c.tokenAmt)} ${c.symbol} for ${c.quoteAmt.toFixed(c.quoteDec)} ${c.quoteSym}`
       : `sell ${fmtAmt(c.tokenAmt)} ${c.symbol} for ${c.quoteAmt.toFixed(c.quoteDec)} ${c.quoteSym}`;
     return `<div class="commit ${tcls}${DEEP_TX && c.hash.toLowerCase() === DEEP_TX ? " hl" : ""}" data-hash="${c.hash.toLowerCase()}">
       <div><span class="c-hash">commit <a href="https://basescan.org/tx/${c.hash}" target="_blank" rel="noopener">${c.hash.slice(0,16)}…</a></span>
-      <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)</span></div>
+      <span class="c-deco">(<span class="head">HEAD -&gt; main</span>, <span class="branch">branch: $${c.symbol}</span>, <span class="src ${c.source || "clanker"}">${c.source || "clanker"}</span>, <span class="tag ${tcls}">${tlabel}</span>)${consBadge}</span></div>
       <div class="c-meta">Author: <a href="?ref=wallet&wallet=${c.author}" onclick="event.preventDefault();toggleWallet('${c.author}')"><b>${short(c.author)}</b></a> &lt;whale@base&gt;${repeatBadge}</div>
       <div class="c-meta">Date:&nbsp;&nbsp; ${dateStr}</div>
       <div class="c-msg ${c.kind}">${sign} ${msg} — <span class="usd">${fmtUSD(c.usd)}</span> <span class="ago">· ${ago(c.ts)}</span> <a class="share" target="_blank" rel="noopener" href="https://x.com/intent/post?text=${encodeURIComponent("🐋 " + fmtUSD(c.usd) + " " + verb + " $" + c.symbol + " on Base\nwhale: " + c.author + "\ntx: basescan.org/tx/" + c.hash + "\ntracked by @gitwhale · gitwhalehq.github.io/Gitwhale")}">𝕏 share</a> <button class="cardbtn" onclick="shareCard(${i})">🖼 card</button></div>
@@ -517,6 +558,7 @@ function renderTrending(){
     const t = byTok[c.token] ||= { symbol: c.symbol, buy: 0, sell: 0, n: 0, whales: new Set() };
     t[c.kind] += c.usd; t.n++; t.whales.add(c.author);
   }
+  const trendConsMap = consensusData().map;
   const top = Object.entries(byTok).filter(([,t]) => t.buy > 0)
     .sort((a,b) => (b[1].buy - b[1].sell) - (a[1].buy - a[1].sell)).slice(0, 5);
   if (!top.length) { el.innerHTML = ""; return; }
@@ -524,7 +566,7 @@ function renderTrending(){
     top.map(([addr,t],i) => {
       const tok = TOKENS.find(x => x.contract === addr);
       const net = t.buy - t.sell;
-      return `<div class="tr-row"><span>#${i+1}</span><span>${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a></span><span class="lb-ctr">${t.n}</span><span class="lb-ctr">${t.whales.size}</span><b class="tr-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</b></div>`;
+      return `<div class="tr-row"><span>#${i+1}</span><span>${tok && tok.img ? `<img class="toklogo" style="width:18px;height:18px;vertical-align:-4px" src="${tok.img}" alt="" loading="lazy" onerror="this.style.display='none'"> ` : ""}<a href="?ref=token&token=${addr}" onclick="event.preventDefault();toggleToken('${addr}')"><b>$${t.symbol}</b></a>${trendConsMap[addr] ? ` <span class="cons-badge" title="${trendConsMap[addr]} different whales are buying this token">🐋×${trendConsMap[addr]}</span>` : ""}</span><span class="lb-ctr">${t.n}</span><span class="lb-ctr">${t.whales.size}</span><b class="tr-num" style="color:${net >= 0 ? "var(--green)" : "var(--red)"}">${net >= 0 ? "+" : "−"}${fmtUSD(Math.abs(net))}</b></div>`;
     }).join("") + `</div>`;
 }
 let BIGWIN = 1;
