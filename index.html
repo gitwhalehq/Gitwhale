@@ -136,19 +136,6 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .c-meta b{color:#cbd5e1;font-weight:500}
 .repeat{display:inline-block;margin-left:6px;padding:0 6px;border:1px solid #334155;border-radius:99px;color:#94a3b8;font-size:11px;line-height:1.5;vertical-align:1px}
 .repeat.gold{border-color:#a16207;color:#facc15;background:rgba(250,204,21,.08);font-weight:600}
-.consensus{background:linear-gradient(90deg,rgba(56,189,248,.12),rgba(74,222,128,.10));border:1px solid rgba(56,189,248,.45);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-family:var(--mono)}
-.consensus h3{margin:0 0 9px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}
-.cons-list{display:block}
-.cons-item{display:grid;grid-template-columns:minmax(84px,1fr) auto minmax(104px,auto);align-items:center;column-gap:12px;width:100%;box-sizing:border-box;padding:9px 4px;border-top:1px solid rgba(56,189,248,.18);font-size:13px;color:var(--muted);text-decoration:none;cursor:pointer}
-.cons-item:first-child{border-top:none;padding-top:2px}
-.cons-item:last-child{padding-bottom:2px}
-.cons-item:hover{background:rgba(74,222,128,.06)}
-.cons-item b{color:var(--text);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cons-item .cons-whales{text-align:center;white-space:nowrap}
-.cons-item .cons-short{display:none}
-.cons-item .net{color:var(--green);font-weight:700;text-align:right;white-space:nowrap}
-@media (max-width:720px){.consensus{padding:11px 12px}.cons-item{grid-template-columns:minmax(70px,1fr) auto minmax(92px,auto);column-gap:8px;font-size:12px;padding:8px 2px}.cons-item b{font-size:13px}}
-@media (max-width:380px){.cons-item{grid-template-columns:minmax(54px,1fr) auto minmax(82px,auto);column-gap:6px;font-size:11.5px}.cons-item b{font-size:12px}.cons-item .cons-full{display:none}.cons-item .cons-short{display:inline}}
 .cons-badge{display:inline-block;padding:0 6px;border:1px solid rgba(74,222,128,.5);border-radius:99px;color:#4ade80;background:rgba(74,222,128,.10);font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap}
 .c-msg{margin-top:7px;padding-left:22px;font-weight:600;white-space:nowrap}
 .c-msg.buy{color:var(--green)} .c-msg.sell{color:var(--red)}
@@ -222,7 +209,6 @@ footer .cols{display:flex;flex-wrap:wrap;gap:8px 26px;justify-content:space-betw
     </div>
   </div>
   <div id="leviathan"></div>
-  <div id="consensus"></div>
   <section class="board view-hidden" id="whale-board" data-viewpane="whales"></section>
   <section class="board view-hidden" id="whale-leaderboard" data-viewpane="whales" style="grid-template-columns:1fr"></section>
   <section class="board view-hidden" id="trending-board" data-viewpane="trending" style="grid-template-columns:1fr"></section>
@@ -331,15 +317,6 @@ function consensusData(){
     if (list.length) return { hours, list, map: Object.fromEntries(list.map(x => [x.token, x.whales])) };
   }
   return { hours: 0, list: [], map: {} };
-}
-function renderConsensus(){
-  const el = $("consensus");
-  if (!el) return;
-  const cons = consensusData();
-  if (!cons.list.length) { el.innerHTML = ""; return; }
-  el.innerHTML = `<div class="consensus"><h3>🐋 whale consensus · last ${cons.hours}h — 3+ whales buying the same token</h3><div class="cons-list">` +
-    cons.list.map(x => `<a class="cons-item" href="?ref=consensus&token=${x.token}" onclick="event.preventDefault();toggleToken('${x.token}')" title="${x.whales} different whales bought $${x.symbol} in the last ${cons.hours}h"><b>$${x.symbol}</b><span class="cons-whales"><span class="cons-full">🐋×${x.whales} whales buying</span><span class="cons-short">🐋×${x.whales} whales</span></span><span class="net">net buy ${fmtUSD(x.net)}</span></a>`).join("") +
-    `</div></div>`;
 }
 function renderTokens(){
   const el = $("tokens-panel");
@@ -490,7 +467,6 @@ function render(){
       <div style="height:8px;border-radius:99px;background:#fb7185;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(buyVol/tot*100)}%;background:#4ade80"></div></div>
     </div>
     <div class="card"><h3>whale volume · last 12h (UTC)</h3><div style="display:flex;align-items:flex-end;gap:3px;height:64px">${hourlyBars(srcRows)}</div></div>`;
-  renderConsensus();
   renderTrending();
   renderLeaderboard();
   renderDetail();
