@@ -138,12 +138,13 @@ header{position:sticky;top:0;z-index:20;background:rgba(4,16,30,.88);backdrop-fi
 .repeat.gold{border-color:#a16207;color:#facc15;background:rgba(250,204,21,.08);font-weight:600}
 .consensus{background:linear-gradient(90deg,rgba(56,189,248,.12),rgba(74,222,128,.10));border:1px solid rgba(56,189,248,.45);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-family:var(--mono)}
 .consensus h3{margin:0 0 9px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}
-.cons-row{display:flex;flex-wrap:wrap;gap:8px}
-.cons-chip{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08);border-radius:999px;padding:6px 12px;font-size:12.5px;color:var(--muted);text-decoration:none;cursor:pointer}
+.cons-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}
+.cons-chip{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(74,222,128,.45);background:rgba(74,222,128,.08);border-radius:12px;padding:8px 12px;font-size:12.5px;color:var(--muted);text-decoration:none;cursor:pointer;white-space:nowrap}
 .cons-chip:hover{border-color:#4ade80;color:var(--text)}
-.cons-chip b{color:var(--text)}
-.cons-chip .net{color:var(--green);font-weight:700}
-.cons-chip .net.neg{color:var(--red)}
+.cons-chip b{color:var(--text);font-size:13.5px}
+.cons-chip .cons-whales{margin-left:auto}
+.cons-chip .net{color:var(--green);font-weight:700;text-align:right}
+@media (max-width:480px){.cons-row{grid-template-columns:1fr}.cons-chip{font-size:12px;padding:8px 10px;gap:7px}.consensus{padding:11px 12px}}
 .cons-badge{display:inline-block;padding:0 6px;border:1px solid rgba(74,222,128,.5);border-radius:99px;color:#4ade80;background:rgba(74,222,128,.10);font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;white-space:nowrap}
 .c-msg{margin-top:7px;padding-left:22px;font-weight:600;white-space:nowrap}
 .c-msg.buy{color:var(--green)} .c-msg.sell{color:var(--red)}
@@ -320,7 +321,7 @@ function consensusData(){
       const t = byTok[c.token] ||= { symbol: c.symbol, source: c.source || "clanker", authors: new Set(), buy: 0, sell: 0 };
       if (c.kind === "buy") { t.authors.add(c.author.toLowerCase()); t.buy += c.usd; } else t.sell += c.usd;
     }
-    const list = Object.entries(byTok).filter(([,t]) => t.authors.size >= 3)
+    const list = Object.entries(byTok).filter(([,t]) => t.authors.size >= 3 && t.buy - t.sell > 0)
       .map(([token,t]) => ({ token, symbol: t.symbol, source: t.source, whales: t.authors.size, net: t.buy - t.sell }))
       .sort((a,b) => b.whales - a.whales || b.net - a.net).slice(0, 5);
     if (list.length) return { hours, list, map: Object.fromEntries(list.map(x => [x.token, x.whales])) };
@@ -333,7 +334,7 @@ function renderConsensus(){
   const cons = consensusData();
   if (!cons.list.length) { el.innerHTML = ""; return; }
   el.innerHTML = `<div class="consensus"><h3>🐋 whale consensus · last ${cons.hours}h — 3+ whales buying the same token</h3><div class="cons-row">` +
-    cons.list.map(x => `<a class="cons-chip" href="?ref=consensus&token=${x.token}" onclick="event.preventDefault();toggleToken('${x.token}')" title="${x.whales} different whales bought $${x.symbol} in the last ${cons.hours}h"><b>$${x.symbol}</b> 🐋×${x.whales} whales buying · <span class="net${x.net < 0 ? " neg" : ""}">${x.net >= 0 ? "net buy " : "net sell "}${fmtUSD(Math.abs(x.net))}</span></a>`).join("") +
+    cons.list.map(x => `<a class="cons-chip" href="?ref=consensus&token=${x.token}" onclick="event.preventDefault();toggleToken('${x.token}')" title="${x.whales} different whales bought $${x.symbol} in the last ${cons.hours}h"><b>$${x.symbol}</b><span class="cons-whales">🐋×${x.whales} whales buying</span><span class="net">net buy ${fmtUSD(x.net)}</span></a>`).join("") +
     `</div></div>`;
 }
 function renderTokens(){
